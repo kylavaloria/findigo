@@ -167,7 +167,7 @@ export function LogoUpload({ appId }: { appId: string }) {
   );
 }
 
-type ListingValues = { title: string; kind: "product" | "service"; category: string; summary: string; description: string; price_xlm: string; image_paths: string[] };
+type ListingValues = { title: string; kind: "product" | "service"; category: string; summary: string; description: string; price_xlm: string; image_paths: string[]; escrow: boolean };
 
 export function ListingEditor({
   appId,
@@ -190,6 +190,7 @@ export function ListingEditor({
     description: initial?.description ?? "",
     price_xlm: initial?.price_xlm ?? "",
     image_paths: initial?.image_paths ?? [],
+    escrow: initial?.escrow ?? false,
   });
   const { busy, run, note } = useRun();
   const set = (k: keyof ListingValues) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setV({ ...v, [k]: e.target.value });
@@ -201,7 +202,7 @@ export function ListingEditor({
         e.preventDefault();
         const r = await run(() => saveListing(appId, listingId ?? null, v));
         if (r?.ok && !listingId) {
-          setV({ title: "", kind: v.kind, category: v.category, summary: "", description: "", price_xlm: "", image_paths: [] });
+          setV({ title: "", kind: v.kind, category: v.category, summary: "", description: "", price_xlm: "", image_paths: [], escrow: v.escrow });
           onDone?.();
         }
       }}
@@ -229,6 +230,17 @@ export function ListingEditor({
           </select>
         </Field>
       </div>
+      {v.kind === "service" && (
+        <label className="check" htmlFor={`l-esc-${id}`}>
+          <input id={`l-esc-${id}`} type="checkbox" checked={v.escrow} onChange={(e) => setV({ ...v, escrow: e.target.checked })} />
+          <span>
+            <strong>Hold payment in escrow</strong>
+            <span className="help" style={{ display: "block" }}>
+              The buyer pays into a Trustless Work escrow in USDC. You get it when they confirm delivery; Findigo settles disputes. Your payout wallet needs USDC set up (Profile tab).
+            </span>
+          </span>
+        </label>
+      )}
       <Field id={`l-sum-${id}`} label="Short summary" help="Shown under the title.">
         <input id={`l-sum-${id}`} className="input" maxLength={160} value={v.summary} onChange={set("summary")} />
       </Field>

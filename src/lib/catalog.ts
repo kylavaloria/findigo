@@ -35,13 +35,15 @@ export type Listing = {
   status: "active" | "hidden" | "removed";
   views: number;
   created_at: string;
+  /** Services only: the payment is held in a Trustless Work escrow until the buyer confirms. */
+  escrow: boolean;
 };
 
 export type ListingWithApp = Listing & { app: Pick<App, "id" | "slug" | "name" | "logo_path" | "status"> };
 
 export const APP_COLS =
   "id, slug, name, tagline, description, category, website, owner_wallet, payout_wallet, logo_path, webhook_url, status, review_note, approved_at, created_at";
-export const LISTING_COLS = "id, provider_id, title, kind, category, summary, description, price_xlm, image_paths, status, views, created_at";
+export const LISTING_COLS = "id, provider_id, title, kind, category, summary, description, price_xlm, image_paths, status, views, created_at, escrow";
 const APP_SHORT = "id, slug, name, logo_path, status";
 
 const num = (l: Listing): Listing => ({ ...l, price_xlm: Number(l.price_xlm) });

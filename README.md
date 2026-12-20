@@ -13,7 +13,9 @@ Built for **Build Your Bridge** (Stellar Chile × Stellar Türkiye × Rise In).
 - **Discover** apps by what you need (Shop, Book & reserve, Get help, Learn, Create & collect, Send & pay, Save & earn, Play), search, curated collections, and **Trending**, which is ranked only by purchases recorded on Stellar in the last 7 days.
 - **Plain-language pages** for every app and listing, with prices in XLM plus a USD and PHP estimate from the Reflector oracle.
 - **Try it** for 5 XLM or less, and a **New to web3?** page that walks you from wallet to first purchase, with free test XLM.
-- **Buy in one flow**: Findigo builds the payment, you approve it in your own wallet (Varial), and you get a receipt page with the Stellar transaction.
+- **Sign in with Google or email** (Cavos embedded wallet): a Stellar wallet with no seed phrase and no app to install. Varial works too.
+- **Buy in one flow**: Findigo builds the payment, you approve it in your own wallet, and you get a receipt page with the Stellar transaction.
+- **Escrow for services** (Trustless Work): the payment sits in an escrow contract in USDC until you confirm the job is done. If something goes wrong, Findigo settles it.
 - **Track purchases** and delivery messages in one place, **follow** apps, and **review** only what you actually bought.
 
 ## For developers
@@ -21,6 +23,7 @@ Built for **Build Your Bridge** (Stellar Chile × Stellar Türkiye × Rise In).
 - Register your app, add products or services with photos, and preview them while Findigo reviews the app.
 - Buyers pay your **payout wallet** directly. Findigo never holds keys or funds.
 - See orders, mark them delivered with a message to the buyer, and watch views, purchases, conversion, earnings and ratings.
+- Turn on **escrow** for a service so buyers feel safe paying up front.
 - Optional **webhook** (`order.paid`, signed with HMAC-SHA256) to deliver automatically. Docs at `/developers/docs`.
 
 ## How a purchase works
@@ -31,9 +34,11 @@ Built for **Build Your Bridge** (Stellar Chile × Stellar Türkiye × Rise In).
 
 ## Stellar tools used
 
+- **Reflector** oracle (Soroban): XLM price in USD and PHP, and the XLM → USDC amount locked into an escrow at checkout
+- **Trustless Work**: single-release escrows for services (buyer approves and releases, Findigo resolves disputes)
+- **Cavos**: embedded `G…` wallets from a Google or email sign-in, with sponsored account creation and USDC trustlines
 - **Horizon**: XLM payments and payment status
-- **Soroban RPC + Reflector** oracle: XLM price in USD and PHP
-- **Varial** wallet (extension, and the mobile app via WalletConnect) for sign-in (SEP-53) and every payment
+- **Varial** wallet (extension, and the mobile app via WalletConnect) for people who bring their own wallet
 - **Friendbot** for free test XLM
 
 ## Run it
@@ -44,7 +49,7 @@ cp .env.example .env.local   # fill in the values
 npm run dev
 ```
 
-Database: apply `supabase/migrations/*.sql` to a Supabase project. Set `ADMIN_WALLETS` to your wallet to review apps and curate collections.
+Database: apply `supabase/migrations/*.sql` to a Supabase project. Set `ADMIN_WALLETS` to your wallet to review apps and curate collections (the first one also settles escrow disputes, or set `PLATFORM_WALLET`). Set `NEXT_PUBLIC_CAVOS_APP_ID` for Google/email sign-in and `TRUSTLESS_WORK_API_KEY` for escrow.
 
 ```bash
 npm test

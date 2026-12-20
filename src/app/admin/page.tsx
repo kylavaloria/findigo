@@ -3,6 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppLogo } from "@/components/cards";
 import { CollectionEditor, ModerateButtons, ReviewControls } from "@/components/dev";
+import { ResolveButtons } from "@/components/escrow";
+import { platformWallet } from "@/lib/escrow";
+import { usd } from "@/lib/escrow-math";
+import { O_COLS, type Order } from "@/lib/orders";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { StatusPill } from "@/components/StatusPill";
 import { isAdmin, requireWallet } from "@/lib/auth";
@@ -30,6 +34,13 @@ export default async function AdminPage() {
   all.sort((a, b) => order[a.status] - order[b.status]);
   const ls = (listings ?? []) as unknown as (Listing & { app: { name: string } | null })[];
   const paid = orders ?? [];
+  const { data: disputedRows } = await db()
+    .from("orders")
+    .select(`${O_COLS}, listing:listings(title), app:providers(name)`)
+    .eq("escrow_status", "disputed")
+    .order("created_at", { ascending: false });
+  const disputes = (disputedRows ?? []) as unknown as (Order & { listing: { title: string } | null; app: { name: string } | null })[];
+  const platform = platformWallet();
   const activeListings = ls.filter((l) => l.status === "active").map((l) => ({ id: l.id, title: l.title, app: l.app?.name ?? "" }));
 
   return (
@@ -54,6 +65,31 @@ export default async function AdminPage() {
             </div>
           ))}
         </div>
+
+        <section className="card stack">
+          <h2 style={{ fontSize: 20 }}>Escrow disputes</h2>
+          {platform !== wallet && <p className="help">Disputes are settled by the platform wallet <span className="mono">{platform ? shortAddress(platform) : "(not set)"}</span>. Sign in with it to settle.</p>}
+          {disputes.length === 0 ? (
+            <p className="muted">No open disputes.</p>
+          ) : (
+            disputes.map((d) => (
+              <div key={d.id} className="stack" style={{ borderTop: "1px solid var(--line-2)", paddingTop: 12, "--gap": "6px" } as React.CSSProperties}>
+                <div className="row" style={{ justifyContent: "space-between" }}>
+                  <Link href={`/receipts/${d.id}`} style={{ fontWeight: 700 }}>
+                    {d.listing?.title}
+                  </Link>
+                  <span>{usd(Number(d.amount_usdc ?? 0))} USDC</span>
+                </div>
+                <p className="help">
+                  {d.app?.name} · buyer <span className="mono">{shortAddress(d.buyer_wallet)}</span>
+                  {d.buyer_note ? ` · note: ${d.buyer_note}` : ""}
+                  {d.delivery_note ? ` · seller said: ${d.delivery_note}` : ""}
+                </p>
+                {platform === wallet && <ResolveButtons orderId={d.id} wallet={wallet} />}
+              </div>
+            ))
+          )}
+        </section>
 
         <section className="card stack">
           <h2 style={{ fontSize: 20 }}>Apps</h2>

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppLogo, Stars } from "@/components/cards";
+import { PayoutUsdcSetup } from "@/components/escrow";
+import { usd } from "@/lib/escrow-math";
 import { AppForm, DeliverForm, ListingEditor, ListingStatusButtons, LogoUpload, WebhookForm } from "@/components/dev";
 import { ExternalIcon } from "@/components/icons";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
@@ -98,6 +100,10 @@ export default async function AppDashboard({ params, searchParams }: { params: P
               />
             </section>
             <section className="card stack">
+              <h2 style={{ fontSize: 19 }}>Escrow payouts</h2>
+              <PayoutUsdcSetup wallet={wallet} payout={app.payout_wallet ?? wallet} />
+            </section>
+            <section className="card stack">
               <h2 style={{ fontSize: 19 }}>Logo</h2>
               <AppLogo app={app} size={72} />
               <LogoUpload appId={app.id} />
@@ -139,7 +145,7 @@ async function ListingsTab({ appId, mediaBase }: { appId: string; mediaBase: str
               appId={appId}
               listingId={l.id}
               mediaBase={mediaBase}
-              initial={{ title: l.title, kind: l.kind, category: l.category, summary: l.summary, description: l.description, price_xlm: String(l.price_xlm), image_paths: l.image_paths }}
+              initial={{ title: l.title, kind: l.kind, category: l.category, summary: l.summary, description: l.description, price_xlm: String(l.price_xlm), image_paths: l.image_paths, escrow: l.escrow }}
             />
           </div>
         </details>
@@ -160,10 +166,25 @@ async function OrdersTab({ appId }: { appId: string }) {
             <div>
               <strong>{o.listing?.title}</strong>
               <p className="help">
-                {xlm(o.amount_xlm)} · {when(o.paid_at)} · buyer {people[o.buyer_wallet] ? <strong>{people[o.buyer_wallet].name} @{people[o.buyer_wallet].username}</strong> : null} <span className="mono">{shortAddress(o.buyer_wallet)}</span>
+                {o.method === "escrow" ? `${usd(o.amount_usdc ?? 0)} USDC in escrow` : xlm(o.amount_xlm)} · {when(o.paid_at)} · buyer {people[o.buyer_wallet] ? <strong>{people[o.buyer_wallet].name} @{people[o.buyer_wallet].username}</strong> : null} <span className="mono">{shortAddress(o.buyer_wallet)}</span>
               </p>
             </div>
-            <StatusPill status={o.status === "delivered" ? "succeeded" : "pending"} label={o.status === "delivered" ? "Delivered" : "Paid, to deliver"} />
+            <StatusPill
+              status={o.status === "delivered" || o.escrow_status === "released" ? "succeeded" : "pending"}
+              label={
+                o.escrow_status === "released"
+                  ? "Paid out to you"
+                  : o.escrow_status === "disputed"
+                    ? "In dispute"
+                    : o.escrow_status === "resolved"
+                      ? "Settled by Findigo"
+                      : o.status === "delivered"
+                        ? o.method === "escrow"
+                          ? "Delivered, waiting for buyer"
+                          : "Delivered"
+                        : "Paid, to deliver"
+              }
+            />
           </div>
           {o.buyer_note && (
             <p className="note">

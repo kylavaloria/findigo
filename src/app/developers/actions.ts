@@ -124,6 +124,7 @@ const listingSchema = z.object({
   description: z.string().trim().max(3000).default(""),
   price_xlm: z.coerce.number("Enter a price.").min(0.1, "The lowest price is 0.1 XLM.").max(100000),
   image_paths: z.array(z.string()).max(6, "Up to 6 photos.").default([]),
+  escrow: z.boolean().default(false),
 });
 
 export async function saveListing(appId: string, listingId: string | null, input: unknown): Promise<R & { id?: string }> {
@@ -132,7 +133,7 @@ export async function saveListing(appId: string, listingId: string | null, input
   const p = listingSchema.safeParse(input);
   if (!p.success) return { ok: false, error: issue(p.error) };
   if (p.data.image_paths.some((x) => !x.startsWith(`apps/${appId}/`))) return { ok: false, error: "Photo not found." };
-  const row = { ...p.data, price_xlm: Math.round(p.data.price_xlm * 1e7) / 1e7, updated_at: new Date().toISOString() };
+  const row = { ...p.data, escrow: p.data.kind === "service" && p.data.escrow, price_xlm: Math.round(p.data.price_xlm * 1e7) / 1e7, updated_at: new Date().toISOString() };
   if (listingId) {
     const { error } = await db().from("listings").update(row).eq("id", listingId).eq("provider_id", appId);
     if (error) return { ok: false, error: "Couldn’t save the listing." };

@@ -37,6 +37,19 @@ export default function DocsPage() {
         </section>
 
         <section className="card stack">
+          <h2 style={{ fontSize: 21 }}>Escrow for services</h2>
+          <p>
+            Turn on <strong>Hold payment in escrow</strong> on a service listing. At checkout Findigo converts the XLM price to USDC at Reflector’s price and the buyer pays it
+            into a Trustless Work single-release escrow. You’re the service provider and receiver; the buyer approves and releases; Findigo resolves disputes.
+          </p>
+          <ul style={{ margin: 0, paddingLeft: 20 }}>
+            <li>Set up USDC on your payout wallet first (Profile tab), or the release can’t reach you.</li>
+            <li>Deliver and mark the order delivered as usual. The buyer then releases the payment to you.</li>
+            <li>Paid-order webhooks for escrow orders include <code>escrow.contractId</code>, <code>escrow.amountUsdc</code> and <code>escrow.status</code>.</li>
+          </ul>
+        </section>
+
+        <section className="card stack">
           <h2 style={{ fontSize: 21 }}>Webhook</h2>
           <p>Set a URL in your app’s Integration tab. For each paid order Findigo sends:</p>
           <pre style={pre}>{`POST <your url>

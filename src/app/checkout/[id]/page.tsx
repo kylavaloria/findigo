@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { PayButton } from "@/components/buyer";
+import { EscrowCheckout } from "@/components/escrow";
+import { usd } from "@/lib/escrow-math";
 import { AppLogo } from "@/components/cards";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { requireWallet } from "@/lib/auth";
@@ -68,11 +70,26 @@ export default async function CheckoutPage({ params }: { params: Promise<{ id: s
                 </div>
               )}
             </dl>
-            <PayButton orderId={order.id} wallet={wallet} xdr={order.pay_xdr} />
-            <p className="help">
-              Varial will show a payment of {xlm(order.amount_xlm)} to {shortAddress(order.payout_wallet)} with the note “{orderMemo(order.id)}”. Check it matches before you
-              approve.
-            </p>
+            {order.method === "escrow" ? (
+              <>
+                <div className="note note-green">
+                  <span>
+                    <strong>Held in escrow: {usd(order.amount_usdc ?? 0)} USDC.</strong> That’s {xlm(order.amount_xlm)} at Reflector’s price when you checked out
+                    {order.usd_per_xlm ? ` ($${order.usd_per_xlm.toFixed(4)} per XLM)` : ""}. The money sits in a Trustless Work escrow contract on Stellar. {app.name} gets it when you
+                    confirm; if there’s a problem, Findigo decides.
+                  </span>
+                </div>
+                <EscrowCheckout orderId={order.id} wallet={wallet} amountUsdc={order.amount_usdc ?? 0} hasEscrow={Boolean(order.escrow_id)} />
+              </>
+            ) : (
+              <>
+                <PayButton orderId={order.id} wallet={wallet} xdr={order.pay_xdr} />
+                <p className="help">
+                  Your wallet will show a payment of {xlm(order.amount_xlm)} to {shortAddress(order.payout_wallet)} with the note “{orderMemo(order.id)}”. Check it matches before you
+                  approve.
+                </p>
+              </>
+            )}
           </section>
         </div>
       </main>

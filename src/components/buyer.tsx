@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { buyListing, fundAction, payAction, refreshPayment, reviewOrder, setFollow } from "@/app/actions";
 import { friendlyError } from "@/lib/errors";
-import { signTx } from "@/lib/wallet";
+import { isCavosAddress, signTx } from "@/lib/wallet";
 import { AlertIcon, ArrowRight, CheckIcon, Spinner } from "./icons";
 
 function Err({ msg }: { msg: string | null }) {
@@ -74,9 +74,9 @@ export function PayButton({ orderId, wallet, xdr: initial }: { orderId: string; 
       const fresh = await refreshPayment(orderId);
       if (!fresh.ok) throw new Error(fresh.error);
       xdr = fresh.xdr;
-      setBusy("Approve in Varial…");
+      setBusy(isCavosAddress(wallet) ? "Approving…" : "Approve in your wallet…");
       const signed = await signTx(xdr!, wallet);
-      if ("error" in signed) throw new Error(signed.error.kind === "declined" ? "You declined in Varial. Nothing was paid." : signed.error.message);
+      if ("error" in signed) throw new Error(signed.error.kind === "declined" ? "You declined in your wallet. Nothing was paid." : signed.error.message);
       setBusy("Recording on Stellar…");
       const r = await payAction(orderId, signed.signedXdr);
       if (!r.ok) throw new Error(r.error);
@@ -104,7 +104,7 @@ export function PayButton({ orderId, wallet, xdr: initial }: { orderId: string; 
         </button>
       )}
       <button type="button" className="btn btn-primary btn-block" onClick={pay} disabled={Boolean(busy)}>
-        {busy ? <Spinner /> : null} {busy ?? "Pay with Varial"}
+        {busy ? <Spinner /> : null} {busy ?? "Pay now"}
       </button>
     </div>
   );

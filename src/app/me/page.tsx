@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ReviewForm } from "@/components/buyer";
+import { EscrowBuyerActions } from "@/components/escrow";
 import { AppCard, ListingCard } from "@/components/cards";
 import { ProfileForm } from "@/components/profile";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
@@ -8,6 +9,7 @@ import { StatusPill } from "@/components/StatusPill";
 import { ExternalIcon } from "@/components/icons";
 import { requireWallet } from "@/lib/auth";
 import { APP_COLS, appStats, followedAppIds, listingRatings, listListings, type App } from "@/lib/catalog";
+import { usd } from "@/lib/escrow-math";
 import { mediaUrl, xlm } from "@/lib/media";
 import { ordersOf } from "@/lib/orders";
 import { getProfile, initials } from "@/lib/profiles";
@@ -99,10 +101,13 @@ async function Purchases({ wallet }: { wallet: string }) {
                   {o.listing?.title}
                 </Link>
                 <p className="help">
-                  {o.app?.name} · {when(o.paid_at)} · {xlm(o.amount_xlm)}
+                  {o.app?.name} · {when(o.paid_at)} · {o.method === "escrow" ? `${usd(o.amount_usdc ?? 0)} USDC in escrow` : xlm(o.amount_xlm)}
                 </p>
               </div>
-              <StatusPill status={o.status === "delivered" ? "succeeded" : "pending"} label={o.status === "delivered" ? "Delivered" : "Paid"} />
+              <StatusPill
+                      status={o.status === "delivered" || o.escrow_status === "released" ? "succeeded" : "pending"}
+                      label={o.escrow_status === "released" ? "Released" : o.escrow_status === "disputed" ? "In dispute" : o.escrow_status === "resolved" ? "Settled" : o.status === "delivered" ? "Delivered" : o.method === "escrow" ? "In escrow" : "Paid"}
+                    />
             </div>
             {o.delivery_note && (
               <p className="note">
@@ -116,6 +121,7 @@ async function Purchases({ wallet }: { wallet: string }) {
                 Receipt
               </Link>
             </div>
+            {o.method === "escrow" && o.escrow_status === "funded" && <EscrowBuyerActions orderId={o.id} wallet={wallet} appName={o.app?.name ?? "the seller"} />}
             {!done.has(o.id) && (
               <details>
                 <summary style={{ cursor: "pointer", fontWeight: 600, color: "var(--indigo)" }}>Rate this purchase</summary>

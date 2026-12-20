@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BuyForm } from "@/components/buyer";
+import { usd, usdcFor } from "@/lib/escrow-math";
 import { AppLogo, ListingCard, Stars } from "@/components/cards";
 import { CategoryIcon } from "@/components/icons";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
@@ -96,7 +97,15 @@ export default async function ListingPage({ params }: P) {
                   Sign in to {l.kind === "service" ? "book" : "buy"}
                 </Link>
               )}
-              <p className="help">You pay {app.name} directly from your wallet. Your receipt is recorded on Stellar.</p>
+              {l.escrow ? (
+                <div className="note note-green">
+                  <span>
+                    <strong>Escrow protected.</strong> You pay {price ? `about ${usd(usdcFor(l.price_xlm, price.usd))} ` : ""}in USDC into a Trustless Work escrow on Stellar. {app.name} gets it only when you confirm it’s done. If something goes wrong, Findigo decides.
+                  </span>
+                </div>
+              ) : (
+                <p className="help">You pay {app.name} directly from your wallet. Your receipt is recorded on Stellar.</p>
+              )}
             </div>
             <Link href={`/apps/${app.slug}`} className="card card-link row" style={{ flexWrap: "nowrap" }}>
               <AppLogo app={app} />

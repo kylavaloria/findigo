@@ -4,7 +4,8 @@ import { TransactionBuilder } from "@stellar/stellar-sdk";
 import { getApp, getListing } from "./catalog";
 import { networkPassphrase } from "./env";
 import { decrypt } from "./secrets";
-import { buildPayment, submitSigned } from "./stellar";
+import { escrowEnabled, usdcFor } from "./escrow-math";
+import { buildPayment, submitSigned, xlmPrice } from "./stellar";
 import { db, dbError } from "./supabase";
 
 /**
@@ -33,14 +34,29 @@ export type Order = {
   created_at: string;
   paid_at: string | null;
   delivered_at: string | null;
+  method: "direct" | "escrow";
+  amount_usdc: number | null;
+  usd_per_xlm: number | null;
+  escrow_id: string | null;
+  escrow_status: EscrowStatus | null;
+  escrow_step: string | null;
+  escrow_txs: { step: string; hash: string; at: string }[];
 };
 
-const O_COLS =
-  "id, listing_id, provider_id, buyer_wallet, payout_wallet, amount_xlm, buyer_note, status, pay_xdr, pay_hash, tx_hash, delivery_note, webhook_status, created_at, paid_at, delivered_at";
+export type EscrowStatus = "created" | "funded" | "released" | "disputed" | "resolved";
+
+export const O_COLS =
+  "id, listing_id, provider_id, buyer_wallet, payout_wallet, amount_xlm, buyer_note, status, pay_xdr, pay_hash, tx_hash, delivery_note, webhook_status, created_at, paid_at, delivered_at, method, amount_usdc, usd_per_xlm, escrow_id, escrow_status, escrow_step, escrow_txs";
 
 type Fail = { ok: false; error: string };
 
-const n = (o: Order): Order => ({ ...o, amount_xlm: Number(o.amount_xlm) });
+export const n = (o: Order): Order => ({
+  ...o,
+  amount_xlm: Number(o.amount_xlm),
+  amount_usdc: o.amount_usdc === null || o.amount_usdc === undefined ? null : Number(o.amount_usdc),
+  usd_per_xlm: o.usd_per_xlm === null || o.usd_per_xlm === undefined ? null : Number(o.usd_per_xlm),
+  escrow_txs: o.escrow_txs ?? [],
+});
 
 /** Memo on the payment, so the app can match it in any wallet or explorer. */
 export const orderMemo = (orderId: string) => `Findigo ${orderId.slice(0, 8)}`;
@@ -56,9 +72,19 @@ export async function startOrder(a: { wallet: string; listingId: string; note: s
   if (!app?.payout_wallet) return { ok: false, error: "This app hasn’t set up payments yet." };
   if (app.payout_wallet === a.wallet) return { ok: false, error: "You can’t buy from your own app." };
 
+  // Escrow services: the USDC amount is fixed now, from the XLM price and Reflector's XLM/USD.
+  let escrow: { method: "escrow"; amount_usdc: number; usd_per_xlm: number } | null = null;
+  if (listing.escrow) {
+    if (!escrowEnabled()) return { ok: false, error: "Escrow payments aren’t available right now." };
+    const price = await xlmPrice();
+    if (!price) return { ok: false, error: "Couldn’t get today’s XLM price. Try again in a minute." };
+    escrow = { method: "escrow", amount_usdc: usdcFor(listing.price_xlm, price.usd), usd_per_xlm: price.usd };
+  }
+
   const { data: created, error } = await db()
     .from("orders")
     .insert({
+      ...(escrow ?? {}),
       listing_id: listing.id,
       provider_id: app.id,
       buyer_wallet: a.wallet,
@@ -71,7 +97,7 @@ export async function startOrder(a: { wallet: string; listingId: string; note: s
     .single();
   if (error) throw dbError(error);
   const order = n(created as Order);
-  return preparePayment(order);
+  return escrow ? { ok: true, order } : preparePayment(order);
 }
 
 /** (Re)build the payment for an unpaid order: a fresh one if the old one expired. */
@@ -129,14 +155,14 @@ export async function payOrder(orderId: string, wallet: string, signedXdr: strin
 }
 
 /** Tell the app about a paid order (if it set a webhook), signed so it can trust it came from Findigo. */
-async function notifyApp(order: Order): Promise<void> {
+export async function notifyApp(order: Order): Promise<void> {
   const app = await getApp(order.provider_id);
   if (!app?.webhook_url) return;
   const { data: s } = await db().from("provider_secrets").select("value_enc").eq("provider_id", app.id).eq("name", "webhook").maybeSingle();
   const listing = await getListing(order.listing_id);
   const body = JSON.stringify({
     type: "order.paid",
-    order: { id: order.id, listingId: order.listing_id, listingTitle: listing?.title, buyer: order.buyer_wallet, amountXlm: order.amount_xlm, note: order.buyer_note, txHash: order.tx_hash, paidAt: order.paid_at },
+    order: { id: order.id, listingId: order.listing_id, listingTitle: listing?.title, buyer: order.buyer_wallet, amountXlm: order.amount_xlm, note: order.buyer_note, txHash: order.tx_hash, paidAt: order.paid_at, ...(order.method === "escrow" ? { escrow: { contractId: order.escrow_id, amountUsdc: order.amount_usdc, status: order.escrow_status } } : {}) },
   });
   let status = "sent";
   try {

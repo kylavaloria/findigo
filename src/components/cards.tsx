@@ -40,6 +40,7 @@ export function ListingCard({ l, php, rating }: { l: ListingWithApp; php?: numbe
           </span>
         )}
         <span className="pill listing-kind">{l.kind === "service" ? "Service" : "Product"}</span>
+        {l.escrow && <span className="pill pill-escrow listing-escrow">Escrow</span>}
       </div>
       <div className="stack" style={{ "--gap": "6px", padding: "14px 16px 16px" } as React.CSSProperties}>
         <h3 style={{ fontSize: 17, lineHeight: 1.25 }}>{l.title}</h3>
