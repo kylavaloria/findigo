@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
-import { TEMPLATES } from "@/lib/templates";
 
-export const metadata: Metadata = { title: "Service contract" };
+export const metadata: Metadata = { title: "Developer docs" };
 
 const pre: React.CSSProperties = {
   background: "var(--indigo-night)",
@@ -22,101 +21,53 @@ export default function DocsPage() {
       <SiteHeader current="developers" />
       <main className="wrap stack" style={{ padding: "36px 20px 60px", maxWidth: 860, "--gap": "22px" } as React.CSSProperties}>
         <Link href="/developers">← For developers</Link>
-        <h1 style={{ fontSize: 34 }}>The service contract</h1>
-        <p className="muted">
-          One JSON format describes what your app can do and how Findigo reaches it. Findigo turns every action into the same three steps, whatever your
-          stack: <strong>prepare</strong> (may return a Stellar transaction for the person’s wallet), <strong>submit</strong> (hands you the signed
-          transaction) and <strong>status</strong> (reads where it stands). People always sign in their own wallet; Findigo never holds keys.
-        </p>
+        <h1 style={{ fontSize: 34 }}>Developer docs</h1>
 
         <section className="card stack">
-          <h2 style={{ fontSize: 21 }}>Shape</h2>
-          <pre style={pre}>{`{
-  "name": "Escrow",                     // shown in Discover
-  "category": "Payments" | "Agreements" | "Escrow & Deposits" | "Identity" | "Savings" | "Other",
-  "summary": "One line",
-  "description": "Longer text",
-  "config": { "anyFixedValue": "…" },   // usable as {{config.anyFixedValue}}
-  "actions": [{
-    "key": "create",                     // lowercase, unique in the service
-    "name": "Create escrow",
-    "inputs": [{ "key": "amount", "label": "Amount", "type": "number" }],
-    "connector": { "type": "rest" | "mcp" | "hosted", … }
-  }]
+          <h2 style={{ fontSize: 21 }}>How payments work</h2>
+          <ol style={{ margin: 0, paddingLeft: 20 }} className="stack">
+            <li>A buyer presses Buy. Findigo creates an order and builds an XLM payment from the buyer to your app’s <strong>payout wallet</strong>.</li>
+            <li>The buyer approves it in their own wallet (Varial). Findigo never holds keys or funds.</li>
+            <li>Findigo submits only the exact transaction it built (it checks the transaction hash), then marks the order paid.</li>
+            <li>You get the order in your dashboard and, if you set one, by webhook. Deliver, then mark it delivered with a message to the buyer.</li>
+          </ol>
+          <p>
+            Every payment carries the memo <code>Findigo &lt;first 8 characters of the order id&gt;</code>, so you can match it in any wallet or explorer.
+          </p>
+        </section>
+
+        <section className="card stack">
+          <h2 style={{ fontSize: 21 }}>Webhook</h2>
+          <p>Set a URL in your app’s Integration tab. For each paid order Findigo sends:</p>
+          <pre style={pre}>{`POST <your url>
+content-type: application/json
+x-findigo-signature: <hex HMAC-SHA256 of the raw body, keyed with your signing secret>
+
+{ "type": "order.paid",
+  "order": { "id", "listingId", "listingTitle", "buyer", "amountXlm", "note", "txHash", "paidAt" } }`}</pre>
+          <p>Verify the signature before trusting the body:</p>
+          <pre style={pre}>{`import { createHmac, timingSafeEqual } from "node:crypto";
+
+function isFromFindigo(rawBody: string, signature: string, secret: string) {
+  const expected = createHmac("sha256", secret).update(rawBody).digest("hex");
+  return signature.length === expected.length &&
+    timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
 }`}</pre>
           <p>
-            Input types: <code>text</code>, <code>number</code>, <code>address</code> (a Stellar G… address), <code>url</code>, <code>textarea</code>. Inputs are
-            checked before your connector is called.
+            For extra certainty, look up <code>txHash</code> on Horizon and check it’s a successful payment of <code>amountXlm</code> XLM to your payout wallet.
+            Return any 2xx status; the delivery result shows on the order in your dashboard.
           </p>
         </section>
 
         <section className="card stack">
-          <h2 style={{ fontSize: 21 }}>Templates</h2>
-          <p>Strings can use these placeholders. A string that is only one placeholder keeps its type (so a number stays a number).</p>
-          <ul style={{ margin: 0 }}>
-            <li>
-              <code>{"{{input.x}}"}</code>: what the person typed
-            </li>
-            <li>
-              <code>{"{{user.wallet}}"}</code>: their Stellar address
-            </li>
-            <li>
-              <code>{"{{signedXdr}}"}</code>: the transaction they approved (submit step)
-            </li>
-            <li>
-              <code>{"{{reference}}"}</code>: the id your prepare or submit returned (status step)
-            </li>
-            <li>
-              <code>{"{{run.id}}"}</code>: a unique id for this run, handy as an idempotency key
-            </li>
-            <li>
-              <code>{"{{config.x}}"}</code>: a fixed value from the service’s config
-            </li>
+          <h2 style={{ fontSize: 21 }}>Getting listed</h2>
+          <ul style={{ margin: 0, paddingLeft: 20 }}>
+            <li>New apps are reviewed by Findigo before they appear. You can preview your app page and listings meanwhile.</li>
+            <li>Write for people who are new to web3: plain words, what they get, how and when you deliver.</li>
+            <li>Prices are in XLM. Buyers also see an estimate in USD and PHP from the Reflector price oracle.</li>
+            <li>Trending is based only on purchases recorded on Stellar in the last 7 days. It can’t be bought.</li>
+            <li>Only buyers with a paid order can review, once per order.</li>
           </ul>
-        </section>
-
-        <section className="card stack">
-          <h2 style={{ fontSize: 21 }}>REST connector</h2>
-          <p>
-            Each step is an HTTP call to your <code>baseUrl</code>. Tell Findigo where things are in your JSON responses with paths like{" "}
-            <code>data.unsignedTransaction</code>: <code>xdrPath</code> (a transaction for the wallet), <code>referencePath</code>, <code>statusPath</code> and{" "}
-            <code>txHashPath</code>. Your API key is sent in <code>authHeader</code>.
-          </p>
-          <pre style={pre}>{JSON.stringify(TEMPLATES.rest.actions[0].connector, null, 2)}</pre>
-        </section>
-
-        <section className="card stack">
-          <h2 style={{ fontSize: 21 }}>MCP connector</h2>
-          <p>
-            Findigo connects to your MCP server over Streamable HTTP and calls one tool per step. Tools return the contract’s result shape as JSON:{" "}
-            <code>{"{ xdr?, reference?, status?, txHash?, note? }"}</code>.
-          </p>
-          <pre style={pre}>{JSON.stringify(TEMPLATES.mcp.actions[0].connector, null, 2)}</pre>
-        </section>
-
-        <section className="card stack">
-          <h2 style={{ fontSize: 21 }}>Hosted connector</h2>
-          <p>
-            No API? Findigo opens your page, and the person pastes back the link or id they got. <code>referencePattern</code> picks the id out of what they
-            paste. Add <code>sorobanStatus</code> to read the result straight from your contract on Stellar.
-          </p>
-          <pre style={pre}>{JSON.stringify(
-            {
-              ...TEMPLATES.hosted.actions[0].connector,
-              sorobanStatus: { contractId: "C…", fn: "get_document", args: [{ type: "bytes32", value: "{{reference}}" }], statusPath: "status" },
-            },
-            null,
-            2,
-          )}</pre>
-        </section>
-
-        <section className="card stack">
-          <h2 style={{ fontSize: 21 }}>Statuses</h2>
-          <p>
-            Whatever words your API uses are mapped to four: <strong>succeeded</strong> (success, completed, confirmed, funded…), <strong>failed</strong>{" "}
-            (failed, rejected, declined, cancelled…), <strong>pending</strong> (pending, processing, created…) and <strong>unknown</strong>. Repeated
-            requests with the same idempotency key never run twice. Provider links must be public https addresses.
-          </p>
         </section>
       </main>
       <SiteFooter />

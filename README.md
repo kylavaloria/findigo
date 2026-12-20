@@ -1,39 +1,40 @@
 # Findigo
 
-**Everyday services from Stellar apps, in one place.**
+**Find Stellar apps. Use them right here.**
 
-Stellar has great apps that each do one thing well: sign a document, hold money in escrow, send a payment. But real tasks need several of them, and people have to find each app, learn it and jump between them. Findigo is a consumer marketplace that connects independent Stellar apps through one **service contract**, so people can discover services by what they need and finish multi-app tasks in one flow, while every app stays independent and every approval happens in the user's own wallet.
+Web3 apps are hard to find and harder to trust if you're new. Each one has its own sign-up, its own wallet flow and its own way of showing what you paid for. Findigo is a marketplace where regular people discover apps built on Stellar and buy their products and services in one place, with one account, one wallet and a receipt for everything that anyone can check on-chain.
 
-Built for **Build Your Bridge** (Stellar Chile × Stellar Türkiye × Rise In), Open / Builder Tools track.
+For developers, Findigo is a storefront: list what your app sells, get paid straight to your wallet, and get found, without building a marketplace or checkout yourself.
 
-## What you can do
+Built for **Build Your Bridge** (Stellar Chile × Stellar Türkiye × Rise In).
 
-- **Discover** services by need or category, from approved apps.
-- **Use a service** right away: Findigo prepares the Stellar transaction, you approve it in Varial, and it's submitted for you.
-- **Run multi-app tasks**, e.g. *Rent a room*: create the deposit escrow (Trustless Work) → fund it → pay the first month (Findigo Pay). Each step unlocks when the one before it is done, and results flow into the next step (the escrow created in step 1 is funded in step 2).
-- **Track everything** across apps on one Activity page, with Stellar transaction links.
-- **List your app** (developer portal): register, describe services in JSON, connect via REST, MCP or a hosted page, save an API key (encrypted), test before approval, and watch every connector call.
-- **Admin**: approve, reject or suspend providers, see connector health and errors.
+## For people using apps
 
-## How apps connect: the service contract
+- **Discover** apps by what you need (Shop, Book & reserve, Get help, Learn, Create & collect, Send & pay, Save & earn, Play), search, curated collections, and **Trending**, which is ranked only by purchases recorded on Stellar in the last 7 days.
+- **Plain-language pages** for every app and listing, with prices in XLM plus a USD and PHP estimate from the Reflector oracle.
+- **Try it** for 5 XLM or less, and a **New to web3?** page that walks you from wallet to first purchase, with free test XLM.
+- **Buy in one flow**: Findigo builds the payment, you approve it in your own wallet (Varial), and you get a receipt page with the Stellar transaction.
+- **Track purchases** and delivery messages in one place, **follow** apps, and **review** only what you actually bought.
 
-Every action, whatever the provider's stack, runs the same lifecycle: **prepare** (may return a transaction for the user's wallet) → **submit** (gets the signed transaction) → **status**. Three connector types:
+## For developers
 
-| Connector | For | Used by |
-|---|---|---|
-| **REST** | Apps with an HTTP API. Templates fill request bodies; JSON paths read the transaction, reference and status. | Trustless Work (`dev.api.trustlesswork.com`) |
-| **MCP** | Apps exposing an MCP server (Streamable HTTP). One tool per step. | Findigo Pay (`/api/mcp/pay`) |
-| **Hosted** | Apps without an API. Findigo opens their page, the user pastes back a link, and status can be read **directly from the app's Soroban contract**. | Any app with a public page |
+- Register your app, add products or services with photos, and preview them while Findigo reviews the app.
+- Buyers pay your **payout wallet** directly. Findigo never holds keys or funds.
+- See orders, mark them delivered with a message to the buyer, and watch views, purchases, conversion, earnings and ratings.
+- Optional **webhook** (`order.paid`, signed with HMAC-SHA256) to deliver automatically. Docs at `/developers/docs`.
 
-Results are normalized to `succeeded / failed / pending / unknown`. Requests carry idempotency keys so they never run twice. Full docs: `/developers/docs`.
+## How a purchase works
+
+1. The buyer presses Buy. Findigo creates an order (with an idempotency key) and builds an XLM payment from the buyer to the app's payout wallet, memo `Findigo <order id prefix>`.
+2. The buyer signs it in their wallet. Findigo checks the signed transaction has the exact hash it built, then submits it to Horizon.
+3. The order is marked paid, the app is notified, and the public receipt checks the payment on Horizon.
 
 ## Stellar tools used
 
-- **Soroban RPC**: read-only contract calls (hosted apps' on-chain status, Reflector prices)
-- **Reflector** oracle: XLM price in USD and PHP shown before payments
-- **Trustless Work**: escrow deploy and funding through its REST API
-- **Horizon**: XLM payments and transaction status
-- **Varial** wallet (extension, and the Varial app on phones via WalletConnect) for sign-in (SEP-53) and every approval
+- **Horizon**: XLM payments and payment status
+- **Soroban RPC + Reflector** oracle: XLM price in USD and PHP
+- **Varial** wallet (extension, and the mobile app via WalletConnect) for sign-in (SEP-53) and every payment
+- **Friendbot** for free test XLM
 
 ## Run it
 
@@ -43,17 +44,17 @@ cp .env.example .env.local   # fill in the values
 npm run dev
 ```
 
-Database: apply `supabase/migrations/*.sql`, then `supabase/seed.sql` (regenerate it with `node --experimental-strip-types scripts/seed-sql.mts`). Set `ADMIN_WALLETS` to your wallet to review providers, and save Trustless Work's API key on its provider page.
+Database: apply `supabase/migrations/*.sql` to a Supabase project. Set `ADMIN_WALLETS` to your wallet to review apps and curate collections.
 
 ```bash
-npm test        # service contract, templates, workflows, catalogue
+npm test
 npm run lint
 npm run build
 ```
 
 ## Stack
 
-Next.js 16 · React 19 · TypeScript · Supabase (Postgres, RLS on, server-only access) · Stellar SDK · MCP TypeScript SDK · Zod
+Next.js 16 · React 19 · TypeScript · Supabase (Postgres + Storage, RLS on, server-only access) · Stellar SDK · Zod
 
 ## License
 

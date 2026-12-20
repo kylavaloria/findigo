@@ -1,48 +1,55 @@
 import Link from "next/link";
-import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
+import { AppCard, ListingCard } from "@/components/cards";
 import { ArrowRight, CategoryIcon, SearchIcon } from "@/components/icons";
+import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { BRAND } from "@/lib/brand";
-import { listPublicServices } from "@/lib/registry";
-import { CATEGORIES } from "@/lib/service-contract";
+import { appStats, listApprovedApps, listCollections, listingRatings, listListings, trendingApps } from "@/lib/catalog";
+import { CATEGORIES } from "@/lib/categories";
 import { xlmPrice } from "@/lib/stellar";
-import { WORKFLOWS } from "@/lib/workflows";
 
 export const dynamic = "force-dynamic";
 
-export default async function DiscoverPage({ searchParams }: { searchParams: Promise<{ q?: string; category?: string }> }) {
-  const { q = "", category = "" } = await searchParams;
-  const [services, price] = await Promise.all([listPublicServices(), xlmPrice()]);
-  const needle = q.trim().toLowerCase();
-  const shown = services.filter((s) => {
-    const d = s.definition;
-    const text = `${d.name} ${d.summary} ${d.description} ${s.provider.name} ${d.actions.map((a) => a.name).join(" ")}`.toLowerCase();
-    return (!needle || text.includes(needle)) && (!category || d.category === category);
-  });
-  const counts = Object.fromEntries(CATEGORIES.map((c) => [c, services.filter((s) => s.definition.category === c).length]));
+const gap = (g: string) => ({ "--gap": g }) as React.CSSProperties;
+
+export default async function HomePage() {
+  const [listings, newApps, trending, collections, price] = await Promise.all([
+    listListings({ limit: 24 }),
+    listApprovedApps({ newest: true, limit: 6 }),
+    trendingApps(6),
+    listCollections(),
+    xlmPrice(),
+  ]);
+  const [stats, ratings, collectionItems] = await Promise.all([
+    appStats([...new Set([...newApps, ...trending].map((a) => a.id))]),
+    listingRatings(listings.map((l) => l.id)),
+    Promise.all(collections.slice(0, 3).map((c) => listListings({ ids: c.listing_ids.slice(0, 4) }))),
+  ]);
+  const cheap = listings.filter((l) => l.price_xlm <= 5).slice(0, 4);
+  const php = price?.php ?? null;
+  const empty = listings.length === 0 && newApps.length === 0;
 
   return (
     <>
       <SiteHeader current="discover" />
       <section className="hero">
-        <div className="wrap stack" style={{ "--gap": "18px" } as React.CSSProperties}>
+        <div className="wrap stack" style={gap("18px")}>
           <h1>
-            Everyday services from Stellar apps, <em>in one place.</em>
+            Find Stellar apps. <em>Use them right here.</em>
           </h1>
-          <p>Hold deposits in escrow and send payments, each with the app that does it best, without hopping between apps.</p>
-          <form className="search" action="/" role="search">
+          <p>Products and services from apps built on Stellar, with one account, one wallet, and receipts anyone can check.</p>
+          <form className="search" action="/search" role="search">
             <label htmlFor="q" className="visually-hidden">
-              Search services
+              Search
             </label>
-            <input id="q" name="q" defaultValue={q} placeholder="What do you need? e.g. sign a lease, pay rent" />
-            {category && <input type="hidden" name="category" value={category} />}
+            <input id="q" name="q" placeholder="What do you want to do?" />
             <button className="btn btn-primary" type="submit">
               <SearchIcon /> Search
             </button>
           </form>
           {price && (
             <p style={{ fontSize: 14, color: "#bdb9f5" }}>
-              1 XLM ≈ ${price.usd.toFixed(4)}
-              {price.php ? ` · ₱${price.php.toFixed(2)}` : ""} · price from the Reflector oracle
+              1 XLM ≈ ${price.usd.toFixed(3)}
+              {php ? ` · ₱${php.toFixed(2)}` : ""} · live price from the Reflector oracle
             </p>
           )}
         </div>
@@ -50,85 +57,114 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
 
       <main className="wrap">
         <section className="section">
-          <div className="row" style={{ justifyContent: "space-between", marginBottom: 14 }}>
-            <h2 style={{ margin: 0 }}>Get it done in one go</h2>
-            <Link href="/tasks">All tasks</Link>
-          </div>
-          <div className="grid">
-            {WORKFLOWS.map((w) => (
-              <Link key={w.key} href={`/tasks/${w.key}`} className="card card-link stack" style={{ "--gap": "10px" } as React.CSSProperties}>
-                <span className="pill pill-indigo" style={{ alignSelf: "flex-start" }}>
-                  {w.steps.length} steps · {new Set(w.steps.map((s) => s.provider)).size} apps
+          <h2>What do you want to do?</h2>
+          <div className="cat-grid">
+            {CATEGORIES.map((c) => (
+              <Link key={c.slug} href={`/c/${c.slug}`} className="cat-tile">
+                <span className="icon-tile">
+                  <CategoryIcon category={c.slug} />
                 </span>
-                <h3 style={{ fontSize: 21 }}>{w.title}</h3>
-                <p className="muted">{w.summary}</p>
-                <span className="row" style={{ color: "var(--indigo)", fontWeight: 600 }}>
-                  Start <ArrowRight />
-                </span>
+                <strong>{c.name}</strong>
+                <span className="help">{c.blurb}</span>
               </Link>
             ))}
           </div>
         </section>
 
-        <section className="section" style={{ paddingTop: 0 }}>
-          <h2>Browse services</h2>
-          <nav className="chips" aria-label="Categories" style={{ marginBottom: 18 }}>
-            <Link className="chip" href={q ? `/?q=${encodeURIComponent(q)}` : "/"} aria-current={!category ? "true" : undefined}>
-              All
-            </Link>
-            {CATEGORIES.filter((c) => counts[c] > 0).map((c) => (
-              <Link
-                key={c}
-                className="chip"
-                href={`/?category=${encodeURIComponent(c)}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
-                aria-current={category === c ? "true" : undefined}
-              >
-                <CategoryIcon category={c} size={16} /> {c}
+        <section className="card row" style={{ background: "var(--amber-tint)", borderColor: "#f5dcae", justifyContent: "space-between" }}>
+          <div className="stack" style={{ ...gap("4px"), flex: "1 1 320px" }}>
+            <h2 style={{ fontSize: 20 }}>New to web3? Start here.</h2>
+            <p className="muted">Set up a free wallet and get test XLM in a few minutes. Nothing here costs real money.</p>
+          </div>
+          <Link className="btn btn-amber" href="/start">
+            Get started <ArrowRight />
+          </Link>
+        </section>
+
+        {empty && (
+          <section className="section">
+            <div className="card empty stack" style={{ alignItems: "center" }}>
+              <h2 style={{ fontSize: 22, margin: 0 }}>{BRAND.name} just opened</h2>
+              <p>No apps are listed yet. Built something on Stellar? Be the first one people find here.</p>
+              <Link className="btn btn-primary" href="/developers">
+                List your app
               </Link>
-            ))}
-          </nav>
-          {shown.length === 0 ? (
-            <p className="card muted" style={{ textAlign: "center" }}>
-              Nothing matches{needle ? ` “${q}”` : ""} yet. <Link href="/">Show everything</Link>
+            </div>
+          </section>
+        )}
+
+        {collections.slice(0, 3).map((c, i) =>
+          collectionItems[i].length ? (
+            <section key={c.id} className="section" style={{ paddingBottom: 0 }}>
+              <div className="row" style={{ justifyContent: "space-between", marginBottom: 14 }}>
+                <div>
+                  <h2 style={{ margin: 0 }}>{c.title}</h2>
+                  {c.description && <p className="muted">{c.description}</p>}
+                </div>
+                <Link href={`/collections/${c.slug}`}>See all</Link>
+              </div>
+              <div className="listing-grid">
+                {collectionItems[i].map((l) => (
+                  <ListingCard key={l.id} l={l} php={php} rating={ratings[l.id]} />
+                ))}
+              </div>
+            </section>
+          ) : null,
+        )}
+
+        {trending.length > 0 && (
+          <section className="section" style={{ paddingBottom: 0 }}>
+            <h2>Trending this week</h2>
+            <p className="muted" style={{ marginTop: -8, marginBottom: 14 }}>
+              Ranked by purchases recorded on Stellar, not by who paid for placement.
             </p>
-          ) : (
             <div className="grid">
-              {shown.map((s) => (
-                <Link key={s.id} href={`/services/${s.provider.slug}/${s.slug}`} className="card card-link stack" style={{ "--gap": "12px" } as React.CSSProperties}>
-                  <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
-                    <span className="icon-tile">
-                      <CategoryIcon category={s.definition.category} />
-                    </span>
-                    <span className="pill">{s.definition.category}</span>
-                  </div>
-                  <div>
-                    <h3 style={{ fontSize: 19 }}>{s.definition.name}</h3>
-                    <p className="help">by {s.provider.name}</p>
-                  </div>
-                  <p className="muted" style={{ fontSize: 15 }}>
-                    {s.definition.summary}
-                  </p>
-                  <div className="chips">
-                    {s.definition.actions.map((a) => (
-                      <span key={a.key} className="pill pill-indigo">
-                        {a.name}
-                      </span>
-                    ))}
-                  </div>
-                </Link>
+              {trending.map((a) => (
+                <AppCard key={a.id} app={a} stats={stats[a.id]} recent={a.recent} />
               ))}
             </div>
-          )}
-        </section>
+          </section>
+        )}
 
-        <section className="section card" style={{ marginBottom: 40, display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap" }}>
-          <div className="stack" style={{ "--gap": "6px", flex: "1 1 320px" } as React.CSSProperties}>
-            <h2 style={{ margin: 0, fontSize: 22 }}>Built a Stellar app?</h2>
-            <p className="muted">
-              List it on {BRAND.name} without rebuilding anything: connect your REST API, MCP server or just your web page with one service contract.
-            </p>
+        {cheap.length > 0 && (
+          <section className="section" style={{ paddingBottom: 0 }}>
+            <h2>Try something for 5 XLM or less</h2>
+            <div className="listing-grid">
+              {cheap.map((l) => (
+                <ListingCard key={l.id} l={l} php={php} rating={ratings[l.id]} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {newApps.length > 0 && (
+          <section className="section" style={{ paddingBottom: 0 }}>
+            <h2>New on {BRAND.name}</h2>
+            <div className="grid">
+              {newApps.map((a) => (
+                <AppCard key={a.id} app={a} stats={stats[a.id]} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {listings.length > 0 && (
+          <section className="section">
+            <h2>Latest</h2>
+            <div className="listing-grid">
+              {listings.slice(0, 12).map((l) => (
+                <ListingCard key={l.id} l={l} php={php} rating={ratings[l.id]} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section className="section card row" style={{ marginBottom: 40, justifyContent: "space-between" }}>
+          <div className="stack" style={{ ...gap("6px"), flex: "1 1 320px" }}>
+            <h2 style={{ margin: 0, fontSize: 22 }}>Built an app on Stellar?</h2>
+            <p className="muted">List your products and services here and reach people who are curious about web3, without building your own marketplace or checkout.</p>
           </div>
-          <Link className="btn btn-amber" href="/developers">
+          <Link className="btn btn-primary" href="/developers">
             List your app <ArrowRight />
           </Link>
         </section>

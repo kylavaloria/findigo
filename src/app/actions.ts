@@ -1,23 +1,13 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { currentWallet } from "@/lib/auth";
-import { refreshRun, returnFromProvider, startRun, submitSigned, type Run } from "@/lib/runs";
+import { getOrder, payOrder, preparePayment, startOrder } from "@/lib/orders";
 import { friendbot } from "@/lib/stellar";
-import { createWorkflowRun, startWorkflowStep, syncWorkflowStatus } from "@/lib/workflow-runs";
+import { db } from "@/lib/supabase";
 
-/** What the browser needs to show a run (no secrets, no raw provider payloads). */
-export type RunView = Pick<
-  Run,
-  "id" | "phase" | "status" | "reference" | "tx_hash" | "pending_xdr" | "open_url" | "note" | "action_key" | "step" | "workflow_run_id" | "created_at"
->;
-
-type Result = { ok: true; run: RunView } | { ok: false; error: string };
-
-function view(r: Run): RunView {
-  const { id, phase, status, reference, tx_hash, pending_xdr, open_url, note, action_key, step, workflow_run_id, created_at } = r;
-  return { id, phase, status, reference, tx_hash, pending_xdr, open_url, note, action_key, step, workflow_run_id, created_at };
-}
+type R = { ok: true } | { ok: false; error: string };
 
 async function wallet(next: string): Promise<string> {
   const w = await currentWallet();
@@ -25,34 +15,33 @@ async function wallet(next: string): Promise<string> {
   return w;
 }
 
-async function after(r: { ok: true; run: Run } | { ok: false; error: string }, w: string): Promise<Result> {
+export async function buyListing(listingId: string, note: string, key: string): Promise<{ ok: false; error: string }> {
+  const w = await wallet(`/l/${listingId}`);
+  const r = await startOrder({ wallet: w, listingId, note: String(note ?? ""), idempotencyKey: key });
   if (!r.ok) return r;
-  if (r.run.workflow_run_id) await syncWorkflowStatus(r.run.workflow_run_id, w);
-  return { ok: true, run: view(r.run) };
+  redirect(`/checkout/${r.order.id}`);
 }
 
-export async function startAction(serviceId: string, actionKey: string, input: Record<string, unknown>, idempotencyKey: string, back: string): Promise<Result> {
-  const w = await wallet(back);
-  return after(await startRun({ wallet: w, serviceId, actionKey, rawInput: input ?? {}, idempotencyKey }), w);
+/** A fresh payment for an unpaid order (the previous one can expire). */
+export async function refreshPayment(orderId: string): Promise<{ ok: true; xdr: string } | { ok: false; error: string }> {
+  const w = await wallet(`/checkout/${orderId}`);
+  const o = await getOrder(orderId);
+  if (!o || o.buyer_wallet !== w) return { ok: false, error: "Order not found." };
+  if (o.status !== "awaiting_payment") return { ok: false, error: "This order is already paid." };
+  const r = await preparePayment(o);
+  return r.ok ? { ok: true, xdr: r.order.pay_xdr! } : r;
 }
 
-export async function signAction(runId: string, signedXdr: string): Promise<Result> {
-  const w = await wallet("/activity");
-  return after(await submitSigned(runId, w, signedXdr), w);
+export async function payAction(orderId: string, signedXdr: string): Promise<R> {
+  const w = await wallet(`/checkout/${orderId}`);
+  const r = await payOrder(orderId, w, signedXdr);
+  if (!r.ok) return r;
+  revalidatePath("/me/purchases");
+  return { ok: true };
 }
 
-export async function returnAction(runId: string, pasted: string): Promise<Result> {
-  const w = await wallet("/activity");
-  return after(await returnFromProvider(runId, w, pasted), w);
-}
-
-export async function refreshAction(runId: string): Promise<Result> {
-  const w = await wallet("/activity");
-  return after(await refreshRun(runId, w), w);
-}
-
-export async function fundAction(): Promise<{ ok: true } | { ok: false; error: string }> {
-  const w = await wallet("/");
+export async function fundAction(): Promise<R> {
+  const w = await wallet("/start");
   try {
     await friendbot(w);
     return { ok: true };
@@ -61,14 +50,26 @@ export async function fundAction(): Promise<{ ok: true } | { ok: false; error: s
   }
 }
 
-export async function createTask(key: string, input: Record<string, unknown>): Promise<{ ok: false; error: string }> {
-  const w = await wallet(`/tasks/${key}`);
-  const r = await createWorkflowRun(w, key, input ?? {});
-  if (!r.ok) return r;
-  redirect(`/activity/tasks/${r.id}`);
+export async function setFollow(appId: string, on: boolean): Promise<R> {
+  const w = await wallet("/");
+  if (!/^[0-9a-f-]{36}$/i.test(appId)) return { ok: false, error: "Not found." };
+  if (on) await db().from("follows").upsert({ wallet: w, provider_id: appId });
+  else await db().from("follows").delete().eq("wallet", w).eq("provider_id", appId);
+  revalidatePath("/me/following");
+  return { ok: true };
 }
 
-export async function startTaskStep(workflowRunId: string, step: number, idempotencyKey: string): Promise<Result> {
-  const w = await wallet(`/activity/tasks/${workflowRunId}`);
-  return after(await startWorkflowStep(w, workflowRunId, step, idempotencyKey), w);
+/** Only someone who paid on Stellar can review, once per order. */
+export async function reviewOrder(orderId: string, rating: number, body: string): Promise<R> {
+  const w = await wallet("/me/purchases");
+  const o = await getOrder(orderId);
+  if (!o || o.buyer_wallet !== w || (o.status !== "paid" && o.status !== "delivered")) return { ok: false, error: "You can review things you’ve bought." };
+  const r = Math.round(Number(rating));
+  if (!(r >= 1 && r <= 5)) return { ok: false, error: "Pick 1 to 5 stars." };
+  const { error } = await db()
+    .from("reviews")
+    .insert({ order_id: o.id, listing_id: o.listing_id, provider_id: o.provider_id, buyer_wallet: w, rating: r, body: String(body ?? "").trim().slice(0, 600) });
+  if (error) return { ok: false, error: error.code === "23505" ? "You already reviewed this." : "Couldn’t save your review." };
+  revalidatePath("/me/purchases");
+  return { ok: true };
 }

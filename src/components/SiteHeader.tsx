@@ -6,12 +6,17 @@ import { getSession } from "@/lib/session";
 import { Logo } from "./icons";
 import { SignOutButton } from "./SignOutButton";
 
-export async function SiteHeader({ current }: { current?: "discover" | "tasks" | "activity" | "developers" | "admin" }) {
+export async function SiteHeader({ current }: { current?: "discover" | "start" | "purchases" | "following" | "developers" | "admin" }) {
   const wallet = (await getSession())?.wallet ?? null;
   const links: [typeof current, string, string][] = [
     ["discover", "/", "Discover"],
-    ["tasks", "/tasks", "Tasks"],
-    ["activity", "/activity", "Activity"],
+    ["start", "/start", "New to web3?"],
+    ...(wallet
+      ? ([
+          ["purchases", "/me/purchases", "My purchases"],
+          ["following", "/me/following", "Following"],
+        ] as [typeof current, string, string][])
+      : []),
     ["developers", "/developers", "For developers"],
   ];
   if (isAdmin(wallet)) links.push(["admin", "/admin", "Admin"]);
@@ -52,7 +57,9 @@ export function SiteFooter() {
         <span>
           {BRAND.name} · {BRAND.tagline}
         </span>
-        <span>Runs on Stellar testnet · <Link href="/developers/docs">Service contract docs</Link></span>
+        <span>
+          Runs on Stellar testnet · <Link href="/developers/docs">Developer docs</Link>
+        </span>
       </div>
     </footer>
   );
