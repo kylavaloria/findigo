@@ -10,7 +10,7 @@ Built for **Build Your Bridge** (Stellar Chile × Stellar Türkiye × Rise In), 
 
 - **Discover** services by need or category, from approved apps.
 - **Use a service** right away: Findigo prepares the Stellar transaction, you approve it in Varial, and it's submitted for you.
-- **Run multi-app tasks**, e.g. *Rent a room*: sign the lease (Signcerely) → create the deposit escrow (Trustless Work) → fund it → pay the first month (Findigo Pay). Each step unlocks when the one before it is done, and results flow into the next step (the escrow created in step 2 is funded in step 3).
+- **Run multi-app tasks**, e.g. *Rent a room*: create the deposit escrow (Trustless Work) → fund it → pay the first month (Findigo Pay). Each step unlocks when the one before it is done, and results flow into the next step (the escrow created in step 1 is funded in step 2).
 - **Track everything** across apps on one Activity page, with Stellar transaction links.
 - **List your app** (developer portal): register, describe services in JSON, connect via REST, MCP or a hosted page, save an API key (encrypted), test before approval, and watch every connector call.
 - **Admin**: approve, reject or suspend providers, see connector health and errors.
@@ -23,13 +23,13 @@ Every action, whatever the provider's stack, runs the same lifecycle: **prepare*
 |---|---|---|
 | **REST** | Apps with an HTTP API. Templates fill request bodies; JSON paths read the transaction, reference and status. | Trustless Work (`dev.api.trustlesswork.com`) |
 | **MCP** | Apps exposing an MCP server (Streamable HTTP). One tool per step. | Findigo Pay (`/api/mcp/pay`) |
-| **Hosted** | Apps without an API. Findigo opens their page, the user pastes back a link, and status is read **directly from the app's Soroban contract**. | Signcerely (`get_document` on its contract) |
+| **Hosted** | Apps without an API. Findigo opens their page, the user pastes back a link, and status can be read **directly from the app's Soroban contract**. | Any app with a public page |
 
 Results are normalized to `succeeded / failed / pending / unknown`. Requests carry idempotency keys so they never run twice. Full docs: `/developers/docs`.
 
 ## Stellar tools used
 
-- **Soroban RPC**: read-only contract calls (Signcerely status, Reflector prices)
+- **Soroban RPC**: read-only contract calls (hosted apps' on-chain status, Reflector prices)
 - **Reflector** oracle: XLM price in USD and PHP shown before payments
 - **Trustless Work**: escrow deploy and funding through its REST API
 - **Horizon**: XLM payments and transaction status

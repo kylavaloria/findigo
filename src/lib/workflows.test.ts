@@ -7,13 +7,13 @@ describe("workflows", () => {
   it("fills step inputs from the answers and earlier steps", () => {
     const wf = getWorkflow("rent-a-room")!;
     const answers = { place: "Room 4B", landlord: "G".padEnd(56, "A"), deposit: 50, rent: 100 };
-    expect(stepInputs(wf.steps[1], answers, {})).toEqual({ title: "Security deposit: Room 4B", receiver: answers.landlord, amount: 50 });
-    expect(stepInputs(wf.steps[2], answers, { 2: "CESCROW" })).toEqual({ escrowId: "CESCROW", amount: 50 });
-    expect(stepInputs(wf.steps[3], answers, {})).toEqual({ to: answers.landlord, amount: 100, memo: "Rent Room 4B" });
+    expect(stepInputs(wf.steps[0], answers, {})).toEqual({ title: "Security deposit: Room 4B", receiver: answers.landlord, amount: 50 });
+    expect(stepInputs(wf.steps[1], answers, { 1: "CESCROW" })).toEqual({ escrowId: "CESCROW", amount: 50 });
+    expect(stepInputs(wf.steps[2], answers, {})).toEqual({ to: answers.landlord, amount: 100, memo: "Rent Room 4B" });
   });
 
   it("leaves a missing earlier result empty", () => {
-    expect(stepInputs(getWorkflow("rent-a-room")!.steps[2], { deposit: 1 }, {})).toEqual({ escrowId: "", amount: 1 });
+    expect(stepInputs(getWorkflow("rent-a-room")!.steps[1], { deposit: 1 }, {})).toEqual({ escrowId: "", amount: 1 });
   });
 
   it("only refers to earlier steps", () => {

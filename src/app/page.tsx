@@ -19,20 +19,16 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
     return (!needle || text.includes(needle)) && (!category || d.category === category);
   });
   const counts = Object.fromEntries(CATEGORIES.map((c) => [c, services.filter((s) => s.definition.category === c).length]));
-  const providerCount = new Set(services.map((s) => s.provider.id)).size;
 
   return (
     <>
       <SiteHeader current="discover" />
       <section className="hero">
         <div className="wrap stack" style={{ "--gap": "18px" } as React.CSSProperties}>
-          <span className="pill pill-amber" style={{ alignSelf: "flex-start" }}>
-            {providerCount} {providerCount === 1 ? "app" : "apps"} · {services.length} services
-          </span>
           <h1>
             Everyday services from Stellar apps, <em>in one place.</em>
           </h1>
-          <p>Sign agreements, hold deposits in escrow and send payments, each by the app that does it best, without hopping between apps.</p>
+          <p>Hold deposits in escrow and send payments, each with the app that does it best, without hopping between apps.</p>
           <form className="search" action="/" role="search">
             <label htmlFor="q" className="visually-hidden">
               Search services

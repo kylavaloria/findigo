@@ -1,13 +1,10 @@
 import type { ServiceDefinition } from "./service-contract";
 
 /**
- * The launch catalogue. Signcerely and Trustless Work are independent apps,
- * reached through their own public interfaces (Signcerely's website and
- * Soroban contract, Trustless Work's REST API). Findigo Pay is Findigo's own
- * payment service, reached over MCP like any partner's MCP server.
+ * The launch catalogue. Trustless Work is an independent app reached through
+ * its public REST API. Findigo Pay is Findigo's own payment service, reached
+ * over MCP like any partner's MCP server.
  */
-
-export const SIGNCERELY_CONTRACT = "CDS3E7DNMFRC6XOJXK3F5ID32Y36RGR3PAXKZOR3NC3AYSERIO2XQ4ZV";
 
 /** Testnet USDC issuer (Circle), the asset Trustless Work escrows hold here. */
 export const USDC_TESTNET_ISSUER = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
@@ -18,49 +15,6 @@ export type Seed = {
 };
 
 export const SEEDS: Seed[] = [
-  {
-    provider: {
-      slug: "signcerely",
-      name: "Signcerely",
-      description: "Sign documents with a Stellar wallet. Every signature and the final signed copy are recorded on Stellar, and anyone can verify a copy.",
-      website: "https://signcerely.site",
-      kind: "partner",
-    },
-    services: [
-      {
-        slug: "sign-documents",
-        definition: {
-          name: "Sign documents",
-          category: "Agreements",
-          summary: "Send a PDF for signing and track it until everyone has signed.",
-          description:
-            "Upload the document on Signcerely and invite the other party. When you’re done, paste the document’s verify link here and Findigo reads its status straight from Signcerely’s contract on Stellar.",
-          config: {},
-          actions: [
-            {
-              key: "send_for_signing",
-              name: "Send a document for signing",
-              description: "Opens Signcerely in a new tab. Come back with the verify link (signcerely.site/v/…).",
-              inputs: [],
-              connector: {
-                type: "hosted",
-                url: "https://signcerely.site/documents/new",
-                returnLabel: "Paste the document’s verify link (signcerely.site/v/…)",
-                referencePattern: "([0-9a-fA-F]{64})",
-                sorobanStatus: {
-                  contractId: SIGNCERELY_CONTRACT,
-                  fn: "get_document",
-                  args: [{ type: "bytes32", value: "{{reference}}" }],
-                  statusPath: "status",
-                  statusMap: { "0": "pending", "1": "succeeded", "2": "failed", "3": "failed" },
-                },
-              },
-            },
-          ],
-        },
-      },
-    ],
-  },
   {
     provider: {
       slug: "trustless-work",

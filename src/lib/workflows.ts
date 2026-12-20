@@ -27,7 +27,7 @@ export const WORKFLOWS: Workflow[] = [
   {
     key: "rent-a-room",
     title: "Rent a room",
-    summary: "Sign the lease, lock the security deposit in escrow, and pay the first month, without juggling three apps.",
+    summary: "Lock the security deposit in escrow and pay the first month, each with the app built for it.",
     fields: [
       { key: "place", label: "Place", type: "text", required: true, placeholder: "Room 4B, Sampaloc" },
       { key: "landlord", label: "Landlord’s Stellar address", type: "address", required: true, placeholder: "G…" },
@@ -35,14 +35,6 @@ export const WORKFLOWS: Workflow[] = [
       { key: "rent", label: "First month’s rent (XLM)", type: "number", required: true, placeholder: "100" },
     ],
     steps: [
-      {
-        title: "Sign the lease",
-        why: "Both of you sign the same file, and the signatures are recorded on Stellar.",
-        provider: "signcerely",
-        service: "sign-documents",
-        action: "send_for_signing",
-        inputs: {},
-      },
       {
         title: "Create the deposit escrow",
         why: "The deposit sits in an escrow contract instead of a personal account.",
@@ -57,7 +49,7 @@ export const WORKFLOWS: Workflow[] = [
         provider: "trustless-work",
         service: "escrow",
         action: "fund_escrow",
-        inputs: { escrowId: "{{step2.reference}}", amount: "{{wf.deposit}}" },
+        inputs: { escrowId: "{{step1.reference}}", amount: "{{wf.deposit}}" },
       },
       {
         title: "Pay the first month",
@@ -72,7 +64,7 @@ export const WORKFLOWS: Workflow[] = [
   {
     key: "book-an-event",
     title: "Book an event venue",
-    summary: "Sign the venue agreement, hold the down payment in escrow until the event, and pay the reservation fee.",
+    summary: "Hold the down payment in escrow until the event, then pay the reservation fee.",
     fields: [
       { key: "venue", label: "Venue and date", type: "text", required: true, placeholder: "Function hall, Jan 24" },
       { key: "host", label: "Venue’s Stellar address", type: "address", required: true, placeholder: "G…" },
@@ -80,14 +72,6 @@ export const WORKFLOWS: Workflow[] = [
       { key: "fee", label: "Reservation fee (XLM)", type: "number", required: true, placeholder: "20" },
     ],
     steps: [
-      {
-        title: "Sign the venue agreement",
-        why: "Both sides sign the same terms, recorded on Stellar.",
-        provider: "signcerely",
-        service: "sign-documents",
-        action: "send_for_signing",
-        inputs: {},
-      },
       {
         title: "Create the down payment escrow",
         why: "The down payment is held until the event happens.",
@@ -102,7 +86,7 @@ export const WORKFLOWS: Workflow[] = [
         provider: "trustless-work",
         service: "escrow",
         action: "fund_escrow",
-        inputs: { escrowId: "{{step2.reference}}", amount: "{{wf.downpayment}}" },
+        inputs: { escrowId: "{{step1.reference}}", amount: "{{wf.downpayment}}" },
       },
       {
         title: "Pay the reservation fee",
