@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { currentWallet } from "@/lib/auth";
+import { requireWallet } from "@/lib/auth";
 import { getOrder, payOrder, preparePayment, startOrder } from "@/lib/orders";
 import { friendbot } from "@/lib/stellar";
 import { db } from "@/lib/supabase";
@@ -10,9 +10,7 @@ import { db } from "@/lib/supabase";
 type R = { ok: true } | { ok: false; error: string };
 
 async function wallet(next: string): Promise<string> {
-  const w = await currentWallet();
-  if (!w) redirect(`/sign-in?next=${encodeURIComponent(next)}`);
-  return w;
+  return requireWallet(next);
 }
 
 export async function buyListing(listingId: string, note: string, key: string): Promise<{ ok: false; error: string }> {
@@ -36,7 +34,7 @@ export async function payAction(orderId: string, signedXdr: string): Promise<R> 
   const w = await wallet(`/checkout/${orderId}`);
   const r = await payOrder(orderId, w, signedXdr);
   if (!r.ok) return r;
-  revalidatePath("/me/purchases");
+  revalidatePath("/me");
   return { ok: true };
 }
 
@@ -55,13 +53,13 @@ export async function setFollow(appId: string, on: boolean): Promise<R> {
   if (!/^[0-9a-f-]{36}$/i.test(appId)) return { ok: false, error: "Not found." };
   if (on) await db().from("follows").upsert({ wallet: w, provider_id: appId });
   else await db().from("follows").delete().eq("wallet", w).eq("provider_id", appId);
-  revalidatePath("/me/following");
+  revalidatePath("/me");
   return { ok: true };
 }
 
 /** Only someone who paid on Stellar can review, once per order. */
 export async function reviewOrder(orderId: string, rating: number, body: string): Promise<R> {
-  const w = await wallet("/me/purchases");
+  const w = await wallet("/me");
   const o = await getOrder(orderId);
   if (!o || o.buyer_wallet !== w || (o.status !== "paid" && o.status !== "delivered")) return { ok: false, error: "You can review things you’ve bought." };
   const r = Math.round(Number(rating));
@@ -70,6 +68,6 @@ export async function reviewOrder(orderId: string, rating: number, body: string)
     .from("reviews")
     .insert({ order_id: o.id, listing_id: o.listing_id, provider_id: o.provider_id, buyer_wallet: w, rating: r, body: String(body ?? "").trim().slice(0, 600) });
   if (error) return { ok: false, error: error.code === "23505" ? "You already reviewed this." : "Couldn’t save your review." };
-  revalidatePath("/me/purchases");
+  revalidatePath("/me");
   return { ok: true };
 }

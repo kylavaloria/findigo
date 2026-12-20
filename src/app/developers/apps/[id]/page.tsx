@@ -12,6 +12,7 @@ import { categoryName } from "@/lib/categories";
 import { shortAddress } from "@/lib/format";
 import { mediaUrl, xlm } from "@/lib/media";
 import { ordersOf } from "@/lib/orders";
+import { profilesOf } from "@/lib/profiles";
 import { explorerTx } from "@/lib/stellar";
 import { db } from "@/lib/supabase";
 
@@ -149,6 +150,7 @@ async function ListingsTab({ appId, mediaBase }: { appId: string; mediaBase: str
 
 async function OrdersTab({ appId }: { appId: string }) {
   const orders = await ordersOf({ appId });
+  const people = await profilesOf(orders.map((o) => o.buyer_wallet));
   if (!orders.length) return <p className="card empty">No orders yet. They appear here as soon as a buyer pays.</p>;
   return (
     <div className="stack">
@@ -158,7 +160,7 @@ async function OrdersTab({ appId }: { appId: string }) {
             <div>
               <strong>{o.listing?.title}</strong>
               <p className="help">
-                {xlm(o.amount_xlm)} · {when(o.paid_at)} · buyer <span className="mono">{shortAddress(o.buyer_wallet)}</span>
+                {xlm(o.amount_xlm)} · {when(o.paid_at)} · buyer {people[o.buyer_wallet] ? <strong>{people[o.buyer_wallet].name} @{people[o.buyer_wallet].username}</strong> : null} <span className="mono">{shortAddress(o.buyer_wallet)}</span>
               </p>
             </div>
             <StatusPill status={o.status === "delivered" ? "succeeded" : "pending"} label={o.status === "delivered" ? "Delivered" : "Paid, to deliver"} />

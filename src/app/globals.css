@@ -634,3 +634,95 @@ dialog.modal::backdrop {
   padding: 36px 20px;
   color: var(--ink-2);
 }
+
+/* Account menu (wallet chip) */
+.account-menu {
+  position: relative;
+}
+.account-menu > summary {
+  list-style: none;
+  cursor: pointer;
+  gap: 8px;
+  padding: 7px 12px;
+}
+.account-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.account-menu > summary:hover,
+.account-menu[open] > summary {
+  box-shadow: 0 0 0 2px var(--indigo-tint), 0 0 0 3px var(--indigo);
+}
+.account-name {
+  font-weight: 700;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.account-pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  min-width: 220px;
+  background: #fff;
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgb(30 27 75 / 0.14);
+  padding: 6px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+}
+.account-head {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid var(--line-2);
+  margin-bottom: 4px;
+}
+.account-pop a,
+.account-pop button {
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink, inherit);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-decoration: none;
+}
+.account-pop a:hover,
+.account-pop button:hover {
+  background: var(--indigo-tint);
+  color: var(--indigo);
+}
+.avatar {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--indigo);
+  color: #fff;
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 26px;
+}
+.input-prefix {
+  position: relative;
+}
+.input-prefix > span {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted, #6b6a85);
+  pointer-events: none;
+}
+.input-prefix > .input {
+  padding-left: 30px;
+  width: 100%;
+}

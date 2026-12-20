@@ -125,7 +125,7 @@ export default async function ListingPage({ params }: P) {
             reviews.map((rv) => (
               <div key={rv.id} className="stack" style={{ "--gap": "4px", borderTop: "1px solid var(--line-2)", paddingTop: 10 } as React.CSSProperties}>
                 <span className="row" style={{ "--gap": "8px" } as React.CSSProperties}>
-                  <Stars rating={rv.rating} /> <span className="help mono">{shortAddress(rv.buyer_wallet)} · verified purchase</span>
+                  <Stars rating={rv.rating} /> <span className="help">{rv.author ? <><strong>{rv.author.name}</strong> @{rv.author.username}</> : <span className="mono">{shortAddress(rv.buyer_wallet)}</span>} · verified purchase</span>
                 </span>
                 {rv.body && <p>{rv.body}</p>}
               </div>

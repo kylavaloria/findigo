@@ -1,4 +1,5 @@
 import "server-only";
+import { profilesOf } from "./profiles";
 import { db, dbError } from "./supabase";
 
 export type AppStatus = "pending" | "approved" | "rejected" | "suspended";
@@ -182,12 +183,17 @@ export async function followedAppIds(wallet: string): Promise<string[]> {
   return (data ?? []).map((f) => f.provider_id);
 }
 
-export type Review = { id: string; rating: number; body: string; buyer_wallet: string; created_at: string; listing_id: string };
+export type Review = { id: string; rating: number; body: string; buyer_wallet: string; created_at: string; listing_id: string; author: { name: string; username: string } | null };
 
 export async function reviewsFor(f: { listingId?: string; appId?: string }, limit = 20): Promise<Review[]> {
   let q = db().from("reviews").select("id, rating, body, buyer_wallet, created_at, listing_id").order("created_at", { ascending: false }).limit(limit);
   if (f.listingId) q = q.eq("listing_id", f.listingId);
   if (f.appId) q = q.eq("provider_id", f.appId);
   const { data } = await q;
-  return (data ?? []) as Review[];
+  const rows = (data ?? []) as Omit<Review, "author">[];
+  const people = await profilesOf(rows.map((r) => r.buyer_wallet));
+  return rows.map((r) => {
+    const p = people[r.buyer_wallet];
+    return { ...r, author: p ? { name: p.name, username: p.username } : null };
+  });
 }

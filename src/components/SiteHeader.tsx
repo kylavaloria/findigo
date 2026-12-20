@@ -2,21 +2,17 @@ import Link from "next/link";
 import { isAdmin } from "@/lib/auth";
 import { BRAND } from "@/lib/brand";
 import { shortAddress } from "@/lib/format";
+import { getProfile } from "@/lib/profiles";
 import { getSession } from "@/lib/session";
 import { Logo } from "./icons";
-import { SignOutButton } from "./SignOutButton";
+import { AccountMenu } from "./profile";
 
-export async function SiteHeader({ current }: { current?: "discover" | "start" | "purchases" | "following" | "developers" | "admin" }) {
+export async function SiteHeader({ current }: { current?: "discover" | "start" | "me" | "developers" | "admin" }) {
   const wallet = (await getSession())?.wallet ?? null;
+  const profile = await getProfile(wallet);
   const links: [typeof current, string, string][] = [
     ["discover", "/", "Discover"],
     ["start", "/start", "New to web3?"],
-    ...(wallet
-      ? ([
-          ["purchases", "/me/purchases", "My purchases"],
-          ["following", "/me/following", "Following"],
-        ] as [typeof current, string, string][])
-      : []),
     ["developers", "/developers", "For developers"],
   ];
   if (isAdmin(wallet)) links.push(["admin", "/admin", "Admin"]);
@@ -34,12 +30,7 @@ export async function SiteHeader({ current }: { current?: "discover" | "start" |
           ))}
         </nav>
         {wallet ? (
-          <div className="row" style={{ "--gap": "8px" } as React.CSSProperties}>
-            <span className="pill pill-indigo mono" title={wallet}>
-              {shortAddress(wallet)}
-            </span>
-            <SignOutButton />
-          </div>
+          <AccountMenu wallet={wallet} short={shortAddress(wallet)} name={profile?.name} username={profile?.username} />
         ) : (
           <Link className="btn btn-primary btn-sm" href="/sign-in">
             Sign in

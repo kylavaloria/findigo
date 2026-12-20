@@ -116,7 +116,7 @@ export default async function AppPage({ params }: P) {
             {reviews.map((r) => (
               <div key={r.id} className="stack" style={{ "--gap": "4px", borderTop: "1px solid var(--line-2)", paddingTop: 10 } as React.CSSProperties}>
                 <span className="row" style={{ "--gap": "8px" } as React.CSSProperties}>
-                  <Stars rating={r.rating} /> <span className="help mono">{shortAddress(r.buyer_wallet)} · verified purchase</span>
+                  <Stars rating={r.rating} /> <span className="help">{r.author ? <><strong>{r.author.name}</strong> @{r.author.username}</> : <span className="mono">{shortAddress(r.buyer_wallet)}</span>} · verified purchase</span>
                 </span>
                 {r.body && <p>{r.body}</p>}
               </div>

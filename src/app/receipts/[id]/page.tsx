@@ -27,14 +27,14 @@ export default async function ReceiptPage({ params, searchParams }: { params: Pr
 
   return (
     <>
-      <SiteHeader current="purchases" />
+      <SiteHeader />
       <main className="wrap" style={{ padding: "36px 20px 60px", maxWidth: 640 }}>
         <div className="stack" style={{ "--gap": "18px" } as React.CSSProperties}>
           {fresh && (
             <p className="note note-green">
               <CheckIcon color="#148A5B" />
               <span>
-                <strong>Paid.</strong> {app.name} has your order. You’ll see updates in <Link href="/me/purchases">My purchases</Link>.
+                <strong>Paid.</strong> {app.name} has your order. You’ll see updates in <Link href="/me">My Profile</Link>.
               </span>
             </p>
           )}

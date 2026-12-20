@@ -4,7 +4,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { currentWallet, isAdmin } from "@/lib/auth";
+import { currentWallet, isAdmin, requireWallet } from "@/lib/auth";
 import { getApp, type App } from "@/lib/catalog";
 import { CATEGORY_SLUGS } from "@/lib/categories";
 import { markDelivered } from "@/lib/orders";
@@ -24,9 +24,7 @@ const slugify = (s: string) =>
 const issue = (e: z.ZodError) => e.issues[0]?.message ?? "Check the details.";
 
 async function signedIn(next = "/developers"): Promise<string> {
-  const w = await currentWallet();
-  if (!w) redirect(`/sign-in?next=${encodeURIComponent(next)}`);
-  return w;
+  return requireWallet(next);
 }
 
 async function ownApp(appId: string): Promise<{ wallet: string; app: App } | null> {

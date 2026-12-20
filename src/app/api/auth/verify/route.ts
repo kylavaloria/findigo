@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { buildSignInMessage, isStellarAccount, verifySignedMessage } from "@/lib/auth-message";
 import { safeNext } from "@/lib/format";
+import { getProfile } from "@/lib/profiles";
 import { createSession } from "@/lib/session";
 import { db } from "@/lib/supabase";
 
@@ -29,5 +30,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "We couldn't confirm that signature came from this wallet." }, { status: 401 });
   }
   await createSession(address);
-  return NextResponse.json({ next: safeNext(body?.next) ?? "/" });
+  const next = safeNext(body?.next) ?? "/";
+  // First time here: set up a profile, then continue to where they were going.
+  if (!(await getProfile(address))) return NextResponse.json({ next: `/welcome?next=${encodeURIComponent(next)}` });
+  return NextResponse.json({ next });
 }
