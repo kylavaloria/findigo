@@ -99,7 +99,7 @@ export default async function HomePage() {
 
         {listings.length === 0 && newApps.length === 0 && (
           <section className="split">
-            <div className="panel panel-soft stack" style={{ "--gap": "14px" } as React.CSSProperties}>
+            <div className="panel panel-soft stack" style={{ "--gap": "14px", gridColumn: "1 / -1", minHeight: 220 } as React.CSSProperties}>
               <p className="big">{BRAND.name} just opened.</p>
               <p className="muted">No apps are listed yet. Built something on Stellar? Be the first one people find here.</p>
               <Link className="text-link" href="/developers">
