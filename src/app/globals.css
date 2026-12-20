@@ -1504,3 +1504,30 @@ main.wrap {
 .logo-light .lockup svg {
   color: #fff !important;
 }
+
+.hero-feature {
+  width: 240px;
+  padding: 10px 10px 14px;
+  gap: 3px;
+}
+.hero-feature img {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  background: var(--surface);
+}
+.hero-feature .help,
+.hero-feature strong,
+.hero-feature > span:last-child {
+  padding: 0 6px;
+}
+@media (max-width: 760px) {
+  .hero-feature {
+    width: auto;
+  }
+  .hero-feature img {
+    display: none;
+  }
+}

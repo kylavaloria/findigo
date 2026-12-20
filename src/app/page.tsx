@@ -47,15 +47,10 @@ export default async function HomePage() {
     <>
       <SiteHeader current="discover" />
       <main className="shell">
-        <section className={`hero-panel ${featuredImg ? "has-photo" : ""}`}>
-          {featuredImg ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img className="hero-photo" src={featuredImg} alt="" />
-          ) : (
-            <span className="hero-mark" aria-hidden>
-              <Logo size={520} />
-            </span>
-          )}
+        <section className="hero-panel">
+          <span className="hero-mark" aria-hidden>
+            <Logo size={520} />
+          </span>
           <div className="hero-card">
             <h1>Find Stellar apps. Use them right here.</h1>
             <p>Products and services from apps built on Stellar, with one account, one wallet and receipts anyone can check.</p>
@@ -74,6 +69,10 @@ export default async function HomePage() {
           </div>
           {featured && (
             <Link className="hero-feature" href={`/l/${featured.id}`}>
+              {featuredImg && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={featuredImg} alt="" />
+              )}
               <span className="help">Featured</span>
               <strong>{featured.title}</strong>
               <span>
