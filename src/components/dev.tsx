@@ -254,7 +254,7 @@ export function ListingEditor({
             {v.image_paths.map((p) => (
               <span key={p} style={{ position: "relative" }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`${mediaBase}/${p}`} alt="" width={84} height={64} style={{ width: 84, height: 64, objectFit: "cover", borderRadius: 10 }} />
+                <img src={p.startsWith("/samples/") ? p : `${mediaBase}/${p}`} alt="" width={84} height={64} style={{ width: 84, height: 64, objectFit: "cover", borderRadius: 10 }} />
                 <button
                   type="button"
                   aria-label="Remove photo"
