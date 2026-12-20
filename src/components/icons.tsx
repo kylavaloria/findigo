@@ -1,16 +1,7 @@
 type P = { size?: number; color?: string };
 const base = (size = 20) => ({ width: size, height: size, viewBox: "0 0 24 24", fill: "none", "aria-hidden": true as const });
 
-/**
- * Findigo mark: a ring (the lens you find things through) holding a four-point
- * star (Stellar). One colour, so it works on light and dark panels.
- */
-export const Logo = ({ size = 22, color = "currentColor" }: { size?: number; color?: string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
-    <circle cx="12" cy="12" r="9.25" fill="none" stroke={color} strokeWidth="3.5" />
-    <path d="M12 7.2c.42 2.6 2.2 4.38 4.8 4.8-2.6.42-4.38 2.2-4.8 4.8-.42-2.6-2.2-4.38-4.8-4.8 2.6-.42 4.38-2.2 4.8-4.8z" fill={color} />
-  </svg>
-);
+export { Logo } from "./brand-mark";
 
 export const SearchIcon = ({ size, color = "currentColor" }: P) => (
   <svg {...base(size)}>

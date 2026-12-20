@@ -1489,3 +1489,18 @@ main.wrap {
   height: 16px;
   font-size: 10px;
 }
+
+.lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.logo .lockup svg:first-child {
+  color: var(--indigo);
+}
+.logo .lockup svg:last-child {
+  color: var(--indigo-night);
+}
+.logo-light .lockup svg {
+  color: #fff !important;
+}

@@ -5,7 +5,8 @@ import { CATEGORIES } from "@/lib/categories";
 import { shortAddress } from "@/lib/format";
 import { getProfile } from "@/lib/profiles";
 import { getSession } from "@/lib/session";
-import { Logo, SearchIcon } from "./icons";
+import { Lockup } from "./brand-mark";
+import { SearchIcon } from "./icons";
 import { AccountMenu } from "./profile";
 
 const NEWS = ["Pay Stellar apps directly from your wallet", "Services can hold your payment in escrow", "Sign in with Google or email", "Try it free with test XLM"];
@@ -35,7 +36,7 @@ export async function SiteHeader({ current }: { current?: "discover" | "start" |
       </div>
       <header className="site-header">
         <Link href="/" className="logo" aria-label={`${BRAND.name} home`}>
-          <Logo /> {BRAND.name}
+          <Lockup />
         </Link>
         <nav className="nav" aria-label="Main">
           {links.map(([key, href, label]) => (
@@ -67,7 +68,7 @@ export function SiteFooter() {
       <div className="footer-main">
         <div className="stack" style={{ "--gap": "12px", maxWidth: 320 } as React.CSSProperties}>
           <Link href="/" className="logo logo-light" aria-label={`${BRAND.name} home`}>
-            <Logo /> {BRAND.name}
+            <Lockup size={30} />
           </Link>
           <p>Products and services from apps built on Stellar, in one place. One account, one wallet, receipts anyone can check.</p>
         </div>
