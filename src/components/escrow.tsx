@@ -100,7 +100,7 @@ export function EscrowCheckout({ orderId, wallet, amountUsdc, hasEscrow }: { ord
 
   return (
     <div className="stack" style={{ "--gap": "12px" } as React.CSSProperties}>
-      <ol className="steps">
+      <ol className="checklist">
         {steps.map((st, i) => (
           <li key={i} className={st.done ? "done" : ""}>
             {st.done ? <CheckIcon size={15} /> : <span className="num">{i + 1}</span>} {st.label}

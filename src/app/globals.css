@@ -762,23 +762,23 @@ dialog.modal::backdrop {
   color: #11734d;
 }
 
-.steps {
+.checklist {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   gap: 8px;
 }
-.steps li {
+.checklist li {
   display: flex;
   gap: 10px;
   align-items: center;
   color: var(--muted, #6b6a85);
 }
-.steps li.done {
+.checklist li.done {
   color: #11734d;
 }
-.steps .num {
+.checklist .num {
   width: 20px;
   height: 20px;
   border-radius: 50%;
