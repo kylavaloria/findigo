@@ -1,0 +1,95 @@
+type P = { size?: number; color?: string };
+const base = (size = 20) => ({ width: size, height: size, viewBox: "0 0 24 24", fill: "none", "aria-hidden": true as const });
+
+export const Logo = ({ size = 30 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden>
+    <rect width="32" height="32" rx="9" fill="#4B3FD8" />
+    <circle cx="14" cy="14" r="6.5" fill="none" stroke="#fff" strokeWidth="2.6" />
+    <path d="M19 19l6 6" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
+    <path d="M14 10.6l1.05 2.35 2.35 1.05-2.35 1.05L14 17.4l-1.05-2.35-2.35-1.05 2.35-1.05z" fill="#FFB547" />
+  </svg>
+);
+
+export const SearchIcon = ({ size, color = "currentColor" }: P) => (
+  <svg {...base(size)}>
+    <circle cx="11" cy="11" r="6.5" stroke={color} strokeWidth="2" />
+    <path d="M16 16l4.5 4.5" stroke={color} strokeWidth="2" strokeLinecap="round" />
+  </svg>
+);
+export const ArrowRight = ({ size = 18, color = "currentColor" }: P) => (
+  <svg {...base(size)}>
+    <path d="M5 12h14M13 6l6 6-6 6" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+export const CheckIcon = ({ size = 18, color = "currentColor" }: P) => (
+  <svg {...base(size)}>
+    <path d="M5 12.5l4.5 4.5L19 7.5" stroke={color} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+export const AlertIcon = ({ size = 18, color = "#C23B3B" }: P) => (
+  <svg {...base(size)}>
+    <circle cx="12" cy="12" r="9" stroke={color} strokeWidth="2" />
+    <path d="M12 7.5v5.5M12 16.5v.01" stroke={color} strokeWidth="2.2" strokeLinecap="round" />
+  </svg>
+);
+export const ExternalIcon = ({ size = 16, color = "currentColor" }: P) => (
+  <svg {...base(size)}>
+    <path d="M14 5h5v5M19 5l-8 8M18 14v4a1 1 0 01-1 1H6a1 1 0 01-1-1V7a1 1 0 011-1h4" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+export const WalletIcon = ({ size = 18, color = "currentColor" }: P) => (
+  <svg {...base(size)}>
+    <rect x="3" y="6" width="18" height="13" rx="3" stroke={color} strokeWidth="2" />
+    <path d="M16 12.5h2M3 9h15a3 3 0 013 3" stroke={color} strokeWidth="2" strokeLinecap="round" />
+  </svg>
+);
+
+/** One icon per service category. */
+export function CategoryIcon({ category, size = 22 }: { category: string; size?: number }) {
+  const c = "currentColor";
+  switch (category) {
+    case "Payments":
+      return (
+        <svg {...base(size)}>
+          <rect x="3" y="6" width="18" height="12" rx="2.5" stroke={c} strokeWidth="2" />
+          <path d="M3 10h18M7 15h3" stroke={c} strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
+    case "Agreements":
+      return (
+        <svg {...base(size)}>
+          <path d="M7 3h7l4 4v14H7z" stroke={c} strokeWidth="2" strokeLinejoin="round" />
+          <path d="M9.5 16c1.5-2 2.5 1 4-1s2 0 2.5-.5" stroke={c} strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+      );
+    case "Escrow & Deposits":
+      return (
+        <svg {...base(size)}>
+          <rect x="4" y="10" width="16" height="10" rx="2.5" stroke={c} strokeWidth="2" />
+          <path d="M8 10V7.5a4 4 0 018 0V10M12 14v2.5" stroke={c} strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
+    case "Identity":
+      return (
+        <svg {...base(size)}>
+          <circle cx="12" cy="9" r="3.5" stroke={c} strokeWidth="2" />
+          <path d="M5 20c1.3-3.5 4-5 7-5s5.7 1.5 7 5" stroke={c} strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
+    case "Savings":
+      return (
+        <svg {...base(size)}>
+          <path d="M4 17l5-5 4 3 7-8" stroke={c} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M15 7h5v5" stroke={c} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    default:
+      return (
+        <svg {...base(size)}>
+          <path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z" stroke={c} strokeWidth="2" strokeLinejoin="round" />
+        </svg>
+      );
+  }
+}
+
+export const Spinner = () => <span className="spinner" aria-hidden />;
