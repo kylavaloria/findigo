@@ -13,7 +13,6 @@
   "dependencies": {
     "@cavos/kit": "^0.7.1",
     "@fontsource-variable/dm-sans": "^5.3.1",
-    "@fontsource-variable/outfit": "^5.3.1",
     "@reown/appkit": "1.8.21",
     "@stellar/stellar-sdk": "^17.5.0",
     "@stellar/varial-sdk": "^7.0.0",

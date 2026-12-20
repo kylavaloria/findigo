@@ -148,7 +148,7 @@ export function FundButton() {
     <div className="stack" style={{ "--gap": "8px" } as React.CSSProperties}>
       <button
         type="button"
-        className="btn btn-amber"
+        className="btn btn-primary"
         style={{ alignSelf: "flex-start" }}
         disabled={state !== "idle"}
         onClick={async () => {

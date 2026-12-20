@@ -1,12 +1,14 @@
 type P = { size?: number; color?: string };
 const base = (size = 20) => ({ width: size, height: size, viewBox: "0 0 24 24", fill: "none", "aria-hidden": true as const });
 
-export const Logo = ({ size = 30 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden>
-    <rect width="32" height="32" rx="9" fill="#4B3FD8" />
-    <circle cx="14" cy="14" r="6.5" fill="none" stroke="#fff" strokeWidth="2.6" />
-    <path d="M19 19l6 6" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
-    <path d="M14 10.6l1.05 2.35 2.35 1.05-2.35 1.05L14 17.4l-1.05-2.35-2.35-1.05 2.35-1.05z" fill="#FFB547" />
+/**
+ * Findigo mark: a ring (the lens you find things through) holding a four-point
+ * star (Stellar). One colour, so it works on light and dark panels.
+ */
+export const Logo = ({ size = 22, color = "currentColor" }: { size?: number; color?: string }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+    <circle cx="12" cy="12" r="9.25" fill="none" stroke={color} strokeWidth="3.5" />
+    <path d="M12 7.2c.42 2.6 2.2 4.38 4.8 4.8-2.6.42-4.38 2.2-4.8 4.8-.42-2.6-2.2-4.38-4.8-4.8 2.6-.42 4.38-2.2 4.8-4.8z" fill={color} />
   </svg>
 );
 

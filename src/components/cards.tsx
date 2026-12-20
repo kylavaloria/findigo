@@ -29,43 +29,42 @@ export function Stars({ rating, count }: { rating: number | null; count?: number
 export function ListingCard({ l, php, rating }: { l: ListingWithApp; php?: number | null; rating?: { rating: number; count: number } }) {
   const img = mediaUrl(l.image_paths[0]);
   return (
-    <Link href={`/l/${l.id}`} className="card card-link listing-card">
+    <Link href={`/l/${l.id}`} className="listing-card">
       <div className="listing-img">
         {img ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={img} alt="" />
         ) : (
           <span className="listing-img-empty">
-            <CategoryIcon category={l.category} size={34} />
+            <CategoryIcon category={l.category} size={40} />
           </span>
         )}
-        <span className="pill listing-kind">{l.kind === "service" ? "Service" : "Product"}</span>
-        {l.escrow && <span className="pill pill-escrow listing-escrow">Escrow</span>}
+        <span className="notch">{l.title}</span>
+        {l.escrow ? <span className="tag">Escrow</span> : l.kind === "service" ? <span className="tag tag-light">Service</span> : null}
       </div>
-      <div className="stack" style={{ "--gap": "6px", padding: "14px 16px 16px" } as React.CSSProperties}>
-        <h3 style={{ fontSize: 17, lineHeight: 1.25 }}>{l.title}</h3>
-        <p className="help" style={{ minHeight: 20 }}>
-          {l.app.name}
-        </p>
-        <div className="row" style={{ justifyContent: "space-between" }}>
-          <span>
-            <strong style={{ fontSize: 17 }}>{xlm(l.price_xlm)}</strong>
-            {php ? <span className="help"> ≈ ₱{(l.price_xlm * php).toLocaleString("en-PH", { maximumFractionDigits: 0 })}</span> : null}
-          </span>
-          {rating && <Stars rating={rating.rating} count={rating.count} />}
+      <div className="listing-meta">
+        <span className="listing-app">{l.app.name}</span>
+        <span className="listing-price">
+          {xlm(l.price_xlm)}
+          {php ? <span className="help"> ≈ ₱{(l.price_xlm * php).toLocaleString("en-PH", { maximumFractionDigits: 0 })}</span> : null}
+        </span>
+      </div>
+      {rating ? (
+        <div style={{ padding: "0 4px" }}>
+          <Stars rating={rating.rating} count={rating.count} />
         </div>
-      </div>
+      ) : null}
     </Link>
   );
 }
 
 export function AppCard({ app, stats, recent }: { app: App; stats?: Stats; recent?: number }) {
   return (
-    <Link href={`/apps/${app.slug}`} className="card card-link stack" style={{ "--gap": "12px" } as React.CSSProperties}>
+    <Link href={`/apps/${app.slug}`} className="card card-link app-card stack" style={{ "--gap": "12px" } as React.CSSProperties}>
       <div className="row" style={{ "--gap": "12px", flexWrap: "nowrap" } as React.CSSProperties}>
         <AppLogo app={app} />
         <div style={{ minWidth: 0 }}>
-          <h3 style={{ fontSize: 18 }}>
+          <h3 style={{ fontSize: 19 }}>
             {app.name} <span className="verified" title="Reviewed by Findigo">✓</span>
           </h3>
           <p className="help">{categoryName(app.category)}</p>
