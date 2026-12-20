@@ -53,9 +53,42 @@ export async function paymentStatus(hash: string): Promise<"succeeded" | "failed
   }
 }
 
+/**
+ * Free test XLM. Friendbot only funds accounts that don't exist yet, and Google/email
+ * (Cavos) wallets are created empty, so for an existing account we fund a throwaway
+ * account with Friendbot and send from it.
+ */
 export async function friendbot(address: string): Promise<void> {
-  const res = await fetch(`https://friendbot.stellar.org/?addr=${encodeURIComponent(address)}`);
-  if (!res.ok && res.status !== 400) throw new Error("Couldn’t get free test XLM right now.");
+  if (publicEnv.network === "mainnet") throw new Error("Test XLM is only for the test network.");
+  const exists = await horizon()
+    .loadAccount(address)
+    .then(() => true)
+    .catch(() => false);
+  if (!exists) {
+    const res = await fetch(`https://friendbot.stellar.org/?addr=${encodeURIComponent(address)}`);
+    if (!res.ok && res.status !== 400) throw new Error("Couldn’t get free test XLM right now.");
+    return;
+  }
+  const temp = Keypair.random();
+  const res = await fetch(`https://friendbot.stellar.org/?addr=${temp.publicKey()}`);
+  if (!res.ok) throw new Error("Couldn’t get free test XLM right now.");
+  const from = await horizon().loadAccount(temp.publicKey());
+  const tx = new TransactionBuilder(from, { fee: "1000", networkPassphrase })
+    .addOperation(Operation.payment({ destination: address, asset: Asset.native(), amount: "1000" }))
+    .setTimeout(60)
+    .build();
+  tx.sign(temp);
+  await horizon().submitTransaction(tx);
+}
+
+/** Keys allowed to sign for an account (empty if it doesn't exist yet). */
+export async function accountSigners(address: string): Promise<string[]> {
+  try {
+    const a = await horizon().loadAccount(address);
+    return a.signers.filter((s) => s.weight > 0 && s.type === "ed25519_public_key").map((s) => s.key);
+  } catch {
+    return [];
+  }
 }
 
 // ---------- read-only Soroban calls ----------

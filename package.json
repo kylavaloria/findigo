@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@cavos/kit": "^0.7.1",
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@fontsource-variable/outfit": "^5.3.1",
     "@reown/appkit": "1.8.21",
@@ -33,5 +34,10 @@
     "eslint-config-next": "^16.4.5",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "@freedomofpress/crypto-browser": {
+      "@noble/curves": "1.9.7"
+    }
   }
 }

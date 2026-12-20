@@ -17,6 +17,16 @@ export function ProfileForm({ initial, next }: { initial?: { name: string; usern
   const [busy, setBusy] = useState(false);
   const setup = !initial;
 
+  // Signed up with Google: start from the name on that account.
+  useEffect(() => {
+    if (!setup) return;
+    try {
+      const n = sessionStorage.getItem("fg_suggest_name");
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (n) setName((cur) => cur || n);
+    } catch {}
+  }, [setup]);
+
   useEffect(() => {
     const u = username.trim().replace(/^@/, "").toLowerCase();
     if (!u || u === initial?.username) return;

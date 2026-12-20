@@ -726,3 +726,18 @@ dialog.modal::backdrop {
   padding-left: 30px;
   width: 100%;
 }
+
+.or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted, #6b6a85);
+  font-size: 13.5px;
+}
+.or::before,
+.or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line-2);
+}

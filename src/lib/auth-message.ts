@@ -55,3 +55,24 @@ export function verifySignedMessage(address: string, message: string, signature:
     return false;
   }
 }
+
+/** Cavos wallets (Google / email sign-in) prefix messages before signing. */
+export const CAVOS_PREFIX = "Cavos Signed Message:\n";
+
+/** The bytes a Cavos wallet signs for `message`: prefix + byte length + "\n" + message. */
+export function cavosMessageBytes(message: string): Buffer {
+  const body = Buffer.from(message, "utf8");
+  return Buffer.concat([Buffer.from(CAVOS_PREFIX, "utf8"), Buffer.from(String(body.length), "utf8"), Buffer.from("\n", "utf8"), body]);
+}
+
+/** True if `signer`'s ed25519 signature covers the Cavos-prefixed `message`. */
+export function verifyCavosMessage(signer: string, message: string, signature: unknown): boolean {
+  if (!isStellarAccount(signer)) return false;
+  const sig = decodeSignature(signature);
+  if (!sig || sig.length !== 64) return false;
+  try {
+    return Keypair.fromPublicKey(signer).verify(cavosMessageBytes(message), sig);
+  } catch {
+    return false;
+  }
+}

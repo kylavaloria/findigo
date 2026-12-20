@@ -1,8 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { buildSignInMessage, isStellarAccount, verifySignedMessage } from "@/lib/auth-message";
+import { buildSignInMessage, isStellarAccount, verifyCavosMessage, verifySignedMessage } from "@/lib/auth-message";
 import { safeNext } from "@/lib/format";
 import { getProfile } from "@/lib/profiles";
 import { createSession } from "@/lib/session";
+import { accountSigners } from "@/lib/stellar";
 import { db } from "@/lib/supabase";
 
 /** Step 2 of sign-in: check the wallet's signature over the code, then start a session. */
@@ -26,8 +27,15 @@ export async function POST(request: NextRequest) {
   if (!used || used.length !== 1) return NextResponse.json({ error: "That sign-in code expired. Please try again." }, { status: 401 });
 
   const message = buildSignInMessage({ address, nonce, origin: request.nextUrl.origin });
-  if (!verifySignedMessage(address, message, body?.signature)) {
-    return NextResponse.json({ error: "We couldn't confirm that signature came from this wallet." }, { status: 401 });
+  const fail = () => NextResponse.json({ error: "We couldn't confirm that signature came from this wallet." }, { status: 401 });
+  if (body?.method === "cavos") {
+    // Google/email wallet: signed by its control key, which is the account key
+    // itself or a signer on the account.
+    const signer = body?.signer;
+    if (!verifyCavosMessage(signer, message, body?.signature)) return fail();
+    if (signer !== address && !(await accountSigners(address)).includes(signer)) return fail();
+  } else if (!verifySignedMessage(address, message, body?.signature)) {
+    return fail();
   }
   await createSession(address);
   const next = safeNext(body?.next) ?? "/";

@@ -7,6 +7,7 @@ import {
   signMessage,
   signTransaction,
 } from "@stellar/varial-sdk";
+import { cavosEnabled, getCavos, waitForCavos } from "./cavos-store";
 import { networkPassphrase } from "./env";
 import {
   isMobileBrowser,
@@ -157,6 +158,9 @@ export async function signTx(
   address: string,
 ): Promise<{ signedXdr: string } | { error: WalletError }> {
   try {
+    // Signed in with Google or email: the Cavos wallet signs, no wallet app involved.
+    const cavos = getCavos() ?? (cavosEnabled() ? await waitForCavos(6000) : null);
+    if (cavos?.wallet && cavos.wallet.address === address) return await signWithCavos(txXdr);
     const tw = testWallet();
     if (tw) return { signedXdr: await tw.signTransaction(txXdr) };
     if (usesMobileWallet()) return { signedXdr: await wcSignTx(txXdr, address) };
@@ -182,6 +186,22 @@ export async function signTx(
   }
 }
 
+async function signWithCavos(txXdr: string): Promise<{ signedXdr: string } | { error: WalletError }> {
+  const c = getCavos()!;
+  const w = c.wallet!;
+  if (w.status === "needs-device-approval") {
+    await c.authorizeDevice();
+    if (w.status === "needs-device-approval") return { error: { kind: "other", message: "Approve this device first, then try again." } };
+  }
+  if (w.status === "undeployed") await w.create();
+  return { signedXdr: await w.signXdr(txXdr) };
+}
+
+/** Is this address the Google/email (Cavos) wallet open in this browser? */
+export function isCavosAddress(address: string): boolean {
+  return getCavos()?.wallet?.address === address;
+}
+
 /** Phone only: the account from an earlier Varial app connection, if still alive. */
 export async function restoreMobileWallet(): Promise<string | null> {
   return usesMobileWallet() ? wcRestore() : null;
@@ -189,5 +209,8 @@ export async function restoreMobileWallet(): Promise<string | null> {
 
 /** Drop the phone connection when someone signs out. No-op on laptops. */
 export async function disconnectWallet(): Promise<void> {
+  try {
+    getCavos()?.logout();
+  } catch {}
   if (usesMobileWallet()) await wcDisconnect().catch(() => {});
 }
